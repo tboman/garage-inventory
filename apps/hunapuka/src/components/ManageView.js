@@ -20,6 +20,7 @@ const ManageView = ({
   onFocusItem,
   moveItem,
   updateItem,
+  setOutOfDate,
   deleteItem,
   addItem,
   placeItem,
@@ -122,6 +123,7 @@ const ManageView = ({
       deleteItem={deleteItem}
       addItem={addItem}
       onArrange={(id) => { closeSheet(); setArranging({ id }); }}
+      onToggleOutOfDate={setOutOfDate}
       onPhotoAdded={onPhotoAdded}
       onPhotoRemoved={onPhotoRemoved}
       onError={onError}

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PhotoGallery from './PhotoGallery';
 import PhotoUpload from './PhotoUpload';
-import { Group, IconTile, tintFor } from './ui';
+import { Group, IconTile, Switch, tintFor, titleOf } from './ui';
 
 export const pathOf = (item, allItems) => {
   const out = [];
@@ -41,6 +41,7 @@ const ItemInspector = ({
   deleteItem,
   addItem,
   onArrange,
+  onToggleOutOfDate,
   onPhotoAdded,
   onPhotoRemoved,
   onError,
@@ -147,7 +148,7 @@ const ItemInspector = ({
               </nav>
             )}
             <div className="hp-inspector-titlerow">
-              <h2 className="hp-inspector-title">{item.name}</h2>
+              <h2 className="hp-inspector-title">{titleOf(item)}</h2>
               {showEditButton && (
                 <button type="button" className="hp-btn is-plain" onClick={() => onEditingChange(true)}>Edit</button>
               )}
@@ -215,6 +216,20 @@ const ItemInspector = ({
               </button>
             );
           })}
+        </Group>
+      )}
+
+      {!editing && (
+        <Group footer="Mark a place out of date when things may have moved and it needs checking. Its name shows (OOD) until you turn this off.">
+          <label className="hp-row">
+            <IconTile icon="fas fa-clock-rotate-left" tint="orange" size="sm" />
+            <span className="hp-row-text"><span className="hp-row-title">Out of Date</span></span>
+            <Switch
+              checked={item.outOfDate}
+              onChange={(value) => onToggleOutOfDate(item.id, value)}
+              label={`Mark ${item.name} out of date`}
+            />
+          </label>
         </Group>
       )}
 

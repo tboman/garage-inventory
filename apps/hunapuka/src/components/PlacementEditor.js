@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import ContainerCanvas from './ContainerCanvas';
 import DriveImage from './DriveImage';
 import { resolvePlacements } from '../autoLayout';
-import { NavBar, BarButton, BackButton } from './ui';
+import { NavBar, BarButton, BackButton, titleOf } from './ui';
 
 const DRAG_THRESHOLD_PX = 3;
 
@@ -132,9 +132,9 @@ const PlacementEditor = ({ container, allItems, onPlace, onUnplace, onNavigate, 
   return (
     <div className="placement-editor">
       <NavBar
-        title={container ? container.name : 'Arrange'}
+        title={container ? titleOf(container) : 'Arrange'}
         leading={container
-          ? <BackButton label={parent ? parent.name : 'Top Level'} onClick={() => onNavigate(parent ? parent.id : null)} />
+          ? <BackButton label={parent ? titleOf(parent) : 'Top Level'} onClick={() => onNavigate(parent ? parent.id : null)} />
           : null}
         trailing={<BarButton label="Done" prominent onClick={onClose} />}
       >

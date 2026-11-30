@@ -41,7 +41,22 @@ export const NavBar = ({ title, leading, trailing, children, large = true }) => 
   );
 };
 
-export const BarButton = ({ icon, label, onClick, title, disabled, prominent, ...rest }) => (
+// A location marked out of date carries "(OOD)" wherever its name heads a screen.
+export const titleOf = (item) => (item ? `${item.name}${item.outOfDate ? ' (OOD)' : ''}` : '');
+
+export const Switch = ({ checked, onChange, label, disabled }) => (
+  <input
+    type="checkbox"
+    role="switch"
+    className="hp-switch"
+    checked={!!checked}
+    onChange={(e) => onChange(e.target.checked)}
+    aria-label={label}
+    disabled={disabled}
+  />
+);
+
+export const BarButton =({ icon, label, onClick, title, disabled, prominent, ...rest }) => (
   <button
     type="button"
     className={`hp-barbtn${prominent ? ' is-prominent' : ''}${label ? '' : ' is-icon'}`}

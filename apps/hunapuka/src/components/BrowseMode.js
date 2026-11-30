@@ -3,7 +3,7 @@ import ContainerCanvas from './ContainerCanvas';
 import DriveImage from './DriveImage';
 import PhotoViewer from './PhotoViewer';
 import { resolvePlacements } from '../autoLayout';
-import { NavBar, BackButton, SearchField, Segmented, IconTile, tintFor } from './ui';
+import { NavBar, BackButton, SearchField, Segmented, IconTile, tintFor, titleOf } from './ui';
 
 const LAYOUT_KEY = 'hunapuka.browseLayout';
 
@@ -162,9 +162,9 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
   return (
     <div className="browse-mode">
       <NavBar
-        title={container ? container.name : rootTitle}
+        title={container ? titleOf(container) : rootTitle}
         leading={container && (
-          <BackButton label={parent ? parent.name : rootTitle} onClick={() => go(container.locationId)} />
+          <BackButton label={parent ? titleOf(parent) : rootTitle} onClick={() => go(container.locationId)} />
         )}
         trailing={canCanvas && !q && (
           <Segmented

@@ -178,6 +178,17 @@ function App() {
     }
   };
 
+  const setOutOfDate = async (id, outOfDate) => {
+    const snapshot = items;
+    setItems(prev => prev.map(item => (item.id === id ? { ...item, outOfDate } : item)));
+    try {
+      await apiUpdateItem(id, { outOfDate });
+    } catch (err) {
+      setItems(snapshot);
+      setError(`Failed to update item: ${err.message}`);
+    }
+  };
+
   const moveItem = async (draggedItemId, targetLocationId) => {
     if (draggedItemId === targetLocationId) return;
     const descendantIds = getDescendantIds(draggedItemId, items);
@@ -437,6 +448,7 @@ function App() {
         onFocusItem={setFocusItemId}
         moveItem={moveItem}
         updateItem={updateItem}
+        setOutOfDate={setOutOfDate}
         deleteItem={deleteItem}
         addItem={addItem}
         placeItem={placeItem}
