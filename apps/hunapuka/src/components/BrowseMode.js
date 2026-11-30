@@ -3,7 +3,7 @@ import ContainerCanvas from './ContainerCanvas';
 import DriveImage from './DriveImage';
 import PhotoViewer from './PhotoViewer';
 import { resolvePlacements } from '../autoLayout';
-import { NavBar, BackButton, SearchField, Segmented, IconTile, tintFor, titleOf } from './ui';
+import { NavBar, BackButton, SearchField, Segmented, IconTile, tintFor, titleOf, matchesQuery } from './ui';
 
 const LAYOUT_KEY = 'hunapuka.browseLayout';
 
@@ -149,12 +149,8 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
     return names;
   };
 
-  const q = query.trim().toLowerCase();
-  const results = q
-    ? items.filter(item =>
-        item.name.toLowerCase().includes(q) ||
-        (item.description && item.description.toLowerCase().includes(q)))
-    : [];
+  const q = query.trim();
+  const results = q ? items.filter(item => matchesQuery(item, q)) : [];
 
   const parent = trail.length > 1 ? trail[trail.length - 2] : null;
   const depth = trail.length;
@@ -296,7 +292,9 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
                         <span className="hp-card-body">
                           <span className="hp-card-title">{titleOf(item)}</span>
                           <span className="hp-card-sub">
-                            {isContainer
+                            {item.lentTo
+                              ? `Lent to ${item.lentTo}`
+                              : isContainer
                               ? `${item.childCount} item${item.childCount > 1 ? 's' : ''}`
                               : item.description || ((item.photos || []).length > 0 ? `${item.photos.length} photo${item.photos.length > 1 ? 's' : ''}` : '')}
                           </span>

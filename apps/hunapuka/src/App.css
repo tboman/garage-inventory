@@ -1889,3 +1889,81 @@ body.hp-body {
 .hp-app.is-wide .hp-switch:checked::after { transform: translateX(16px); }
 
 label.hp-row { cursor: pointer; }
+
+/* ---------- Tags & lending ---------- */
+
+.hp-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+
+.hp-tag {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hp-tint) 13%, transparent);
+  color: var(--hp-tint);
+  font-size: var(--hp-fs-sub);
+  font-weight: 500;
+}
+
+.hp-tag:hover { background: color-mix(in srgb, var(--hp-tint) 20%, transparent); }
+
+.hp-chip.is-purple {
+  background: color-mix(in srgb, var(--hp-purple) 16%, transparent);
+  color: var(--hp-purple);
+}
+
+/* ---------- Move sheet ---------- */
+
+.hp-move-search { padding: 0 var(--hp-gutter) 12px; }
+.hp-move-check { flex-shrink: 0; color: var(--hp-tint); }
+
+/* ---------- QR label ---------- */
+
+.hp-label-stage {
+  display: flex;
+  justify-content: center;
+  padding: 4px var(--hp-gutter) 24px;
+}
+
+/* A physical label: always black on white, whatever the app theme. */
+.hp-label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(100%, 3.5in);
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+
+.hp-label-qr { flex-shrink: 0; width: 1.1in; height: 1.1in; }
+.hp-label-qr svg { display: block; width: 100%; height: 100%; }
+.hp-label-text { min-width: 0; }
+
+.hp-label-name {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.hp-label-path { margin-top: 3px; font-size: 12px; color: #444; overflow-wrap: anywhere; }
+.hp-label-foot { margin-top: 8px; font-size: 10px; color: #666; }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .hp-label-print,
+  .hp-label-print * { visibility: visible !important; }
+
+  .hp-label-print {
+    position: fixed;
+    top: 0;
+    left: 0;
+    box-shadow: none;
+    border: 1px solid #000;
+    border-radius: 6px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

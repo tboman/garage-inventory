@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconTile, tintFor, titleOf } from './ui';
+import { IconTile, tintFor, titleOf, subtitleOf } from './ui';
 import { pathOf } from './ItemInspector';
 
 const SearchResults = ({ results, allItems, onSelect }) => {
@@ -25,7 +25,7 @@ const SearchResults = ({ results, allItems, onSelect }) => {
               <span className="hp-row-title">{titleOf(item)}</span>
               <span className="hp-row-subtitle">
                 {trail.length > 0 ? trail.map(titleOf).join(' › ') : 'Top level'}
-                {item.description ? ` · ${item.description}` : ''}
+                {subtitleOf(item) ? ` · ${subtitleOf(item)}` : ''}
               </span>
             </span>
             {(item.photos || []).length > 0 && (

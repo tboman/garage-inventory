@@ -141,7 +141,7 @@ function App() {
     return children.reduce((acc, child) => [...acc, child.id, ...getDescendantIds(child.id, itemsList)], []);
   }, []);
 
-  const addItem = async ({ name, locationId, description }) => {
+  const addItem = async ({ name, locationId, description, tags = [] }) => {
     try {
       // New items go to the top of their location, so the thing you just added
       // is the thing you are looking at. order is only a sort key, so running
@@ -155,6 +155,7 @@ function App() {
         name,
         locationId,
         description,
+        ...(tags.length > 0 ? { tags } : {}),
         order: newOrder,
         photos: [],
       });
@@ -166,13 +167,12 @@ function App() {
     }
   };
 
-  const updateItem = async (id, newName, newDescription) => {
+  // fields: any of name, description, tags.
+  const updateItem = async (id, fields) => {
     const snapshot = items;
-    setItems(prev => prev.map(item =>
-      item.id === id ? { ...item, name: newName, description: newDescription } : item
-    ));
+    setItems(prev => prev.map(item => (item.id === id ? { ...item, ...fields } : item)));
     try {
-      await apiUpdateItem(id, { name: newName, description: newDescription });
+      await apiUpdateItem(id, fields);
     } catch (err) {
       setItems(snapshot);
       setError(`Failed to update item: ${err.message}`);
@@ -184,6 +184,19 @@ function App() {
     setItems(prev => prev.map(item => (item.id === id ? { ...item, outOfDate } : item)));
     try {
       await apiUpdateItem(id, { outOfDate });
+    } catch (err) {
+      setItems(snapshot);
+      setError(`Failed to update item: ${err.message}`);
+    }
+  };
+
+  // who: the borrower's name, or null when it comes back.
+  const setLentTo = async (id, who) => {
+    const fields = who ? { lentTo: who, lentAt: Date.now() } : { lentTo: null, lentAt: null };
+    const snapshot = items;
+    setItems(prev => prev.map(item => (item.id === id ? { ...item, ...fields } : item)));
+    try {
+      await apiUpdateItem(id, fields);
     } catch (err) {
       setItems(snapshot);
       setError(`Failed to update item: ${err.message}`);
@@ -450,6 +463,7 @@ function App() {
         moveItem={moveItem}
         updateItem={updateItem}
         setOutOfDate={setOutOfDate}
+        setLentTo={setLentTo}
         deleteItem={deleteItem}
         addItem={addItem}
         placeItem={placeItem}

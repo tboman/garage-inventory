@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PhotoGallery from './PhotoGallery';
 import PhotoUpload from './PhotoUpload';
-import { Group, IconTile, Switch, tintFor, titleOf } from './ui';
+import { Group, IconTile, Switch, tintFor, titleOf, parseTags, subtitleOf } from './ui';
 
 export const pathOf = (item, allItems) => {
   const out = [];
@@ -42,6 +42,10 @@ const ItemInspector = ({
   addItem,
   onArrange,
   onToggleOutOfDate,
+  onLend,
+  onMove,
+  onLabel,
+  onTagSearch,
   onPhotoAdded,
   onPhotoRemoved,
   onError,
@@ -49,6 +53,8 @@ const ItemInspector = ({
 }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [tagsText, setTagsText] = useState('');
+  const [lendName, setLendName] = useState('');
   const [adding, setAdding] = useState(false);
   const [childName, setChildName] = useState('');
   const childInputRef = useRef(null);
@@ -57,11 +63,13 @@ const ItemInspector = ({
     if (!item) return;
     setName(item.name);
     setDescription(item.description || '');
+    setTagsText((item.tags || []).join(', '));
   }, [item, editing]);
 
   useEffect(() => {
     setAdding(false);
     setChildName('');
+    setLendName('');
   }, [item && item.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -89,8 +97,10 @@ const ItemInspector = ({
   const save = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
-    if (trimmed !== item.name || description !== (item.description || '')) {
-      updateItem(item.id, trimmed, description);
+    const tags = parseTags(tagsText);
+    const sameTags = JSON.stringify(tags) === JSON.stringify(item.tags || []);
+    if (trimmed !== item.name || description !== (item.description || '') || !sameTags) {
+      updateItem(item.id, { name: trimmed, description, tags });
     }
     onEditingChange(false);
   };
@@ -129,6 +139,14 @@ const ItemInspector = ({
                 aria-label="Notes"
                 rows={3}
               />
+              <input
+                className="hp-field"
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
+                placeholder="Tags, separated by commas"
+                aria-label="Tags, separated by commas"
+                autoCapitalize="none"
+              />
             </div>
             <div className="hp-form-actions">
               <button type="button" className="hp-btn" onClick={() => onEditingChange(false)}>Cancel</button>
@@ -156,6 +174,15 @@ const ItemInspector = ({
             {item.description
               ? <p className="hp-inspector-desc">{item.description}</p>
               : <button type="button" className="hp-inspector-addnote" onClick={() => onEditingChange(true)}>Add notes</button>}
+            {(item.tags || []).length > 0 && (
+              <div className="hp-tags">
+                {item.tags.map(tag => (
+                  <button key={tag} type="button" className="hp-tag" onClick={() => onTagSearch(tag)} title={`Find everything tagged ${tag}`}>
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="hp-inspector-meta">
               <span>#{item.id}</span>
               {children.length > 0 && <span>{children.length} inside</span>}
@@ -178,6 +205,14 @@ const ItemInspector = ({
               <span className="hp-action-label">Arrange</span>
             </button>
           )}
+          <button type="button" className="hp-action" onClick={() => onMove(item.id)}>
+            <span className="hp-action-icon"><i className="fas fa-arrow-right-arrow-left" aria-hidden="true"></i></span>
+            <span className="hp-action-label">Move</span>
+          </button>
+          <button type="button" className="hp-action" onClick={() => onLabel(item.id)}>
+            <span className="hp-action-icon"><i className="fas fa-qrcode" aria-hidden="true"></i></span>
+            <span className="hp-action-label">Label</span>
+          </button>
           <button type="button" className="hp-action" onClick={() => sellOnStorageLoot(item)}>
             <span className="hp-action-icon"><i className="fas fa-tag" aria-hidden="true"></i></span>
             <span className="hp-action-label">Sell</span>
@@ -209,13 +244,53 @@ const ItemInspector = ({
                 <IconTile icon={count > 0 ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(path.length + 1)} size="sm" />
                 <span className="hp-row-text">
                   <span className="hp-row-title">{titleOf(child)}</span>
-                  {child.description && <span className="hp-row-subtitle">{child.description}</span>}
+                  {subtitleOf(child) && <span className="hp-row-subtitle">{subtitleOf(child)}</span>}
                 </span>
                 {count > 0 && <span className="hp-row-detail">{count}</span>}
                 <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
               </button>
             );
           })}
+        </Group>
+      )}
+
+      {!editing && (
+        <Group
+          header="Lending"
+          footer={item.lentTo ? 'Mark it returned when you get it back.' : 'Note who borrowed it, so you remember where it went.'}
+        >
+          {item.lentTo ? (
+            <div className="hp-row">
+              <IconTile icon="fas fa-handshake" tint="purple" size="sm" />
+              <span className="hp-row-text">
+                <span className="hp-row-title">Lent to {item.lentTo}</span>
+                {item.lentAt && <span className="hp-row-subtitle">Since {new Date(item.lentAt).toLocaleDateString()}</span>}
+              </span>
+              <button type="button" className="hp-btn is-plain" onClick={() => onLend(item.id, null)}>Returned</button>
+            </div>
+          ) : (
+            <form
+              className="hp-row hp-row-input"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const who = lendName.trim();
+                if (!who) return;
+                onLend(item.id, who);
+                setLendName('');
+              }}
+            >
+              <IconTile icon="fas fa-handshake" tint="purple" size="sm" />
+              <input
+                className="hp-row-field"
+                value={lendName}
+                onChange={(e) => setLendName(e.target.value)}
+                placeholder="Lend to…"
+                aria-label={`Lend ${item.name} to`}
+                maxLength={80}
+              />
+              <button type="submit" className="hp-btn is-plain" disabled={!lendName.trim()}>Lend</button>
+            </form>
+          )}
         </Group>
       )}
 

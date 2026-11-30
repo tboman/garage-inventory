@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Sheet, BarButton, titleOf } from './ui';
+import { Sheet, BarButton, titleOf, parseTags } from './ui';
 
 const indentedOptions = (items, parentId = null, indent = 0) => {
   const out = [];
@@ -20,6 +20,7 @@ const indentedOptions = (items, parentId = null, indent = 0) => {
 const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [tagsText, setTagsText] = useState('');
   const [locationId, setLocationId] = useState('');
   const [saving, setSaving] = useState(false);
   const nameRef = useRef(null);
@@ -28,6 +29,7 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd }) => {
     if (!open) return;
     setName('');
     setDescription('');
+    setTagsText('');
     setLocationId(defaultLocationId || '');
     // Wait for the sheet to mount before focusing, or iOS will not raise the keyboard.
     const t = setTimeout(() => nameRef.current && nameRef.current.focus(), 50);
@@ -42,7 +44,7 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd }) => {
     if (!trimmed || saving) return;
     setSaving(true);
     try {
-      await onAdd({ name: trimmed, locationId: locationId || null, description: description.trim() });
+      await onAdd({ name: trimmed, locationId: locationId || null, description: description.trim(), tags: parseTags(tagsText) });
     } finally {
       setSaving(false);
     }
@@ -74,6 +76,14 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd }) => {
             rows={3}
             value={description}
             onChange={e => setDescription(e.target.value)}
+          />
+          <input
+            className="hp-field"
+            placeholder="Tags, separated by commas"
+            aria-label="Tags, separated by commas"
+            autoCapitalize="none"
+            value={tagsText}
+            onChange={e => setTagsText(e.target.value)}
           />
         </div>
 

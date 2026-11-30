@@ -44,7 +44,48 @@ export const NavBar = ({ title, leading, trailing, children, large = true }) => 
 // A location marked out of date carries "(OOD)" wherever its name heads a screen.
 export const titleOf = (item) => (item ? `${item.name}${item.outOfDate ? ' (OOD)' : ''}` : '');
 
-export const Switch = ({ checked, onChange, label, disabled }) => (
+/**
+ * One search rule for every list: name, notes, tags, who it is lent to, or id.
+ * A query starting with # matches tags only, so tapping a tag finds exactly it.
+ */
+export const matchesQuery = (item, query) => {
+  const q = query.trim().toLowerCase();
+  if (!q) return false;
+  const tags = (item.tags || []).map(t => t.toLowerCase());
+  if (q.startsWith('#')) {
+    const tag = q.slice(1);
+    return tag ? tags.some(t => t === tag || t.startsWith(tag)) : tags.length > 0;
+  }
+  return item.name.toLowerCase().includes(q) ||
+    (item.description && item.description.toLowerCase().includes(q)) ||
+    tags.some(t => t.includes(q)) ||
+    (item.lentTo && item.lentTo.toLowerCase().includes(q)) ||
+    String(item.id).includes(q);
+};
+
+// "Camping, winter ,camping" -> ["Camping", "winter"]: trimmed, # dropped,
+// duplicates removed regardless of case, first spelling kept.
+export const parseTags = (text) => {
+  const seen = new Set();
+  const out = [];
+  for (const raw of text.split(',')) {
+    const tag = raw.trim().replace(/^#+/, '').slice(0, 40);
+    const key = tag.toLowerCase();
+    if (!tag || seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  return out.slice(0, 20);
+};
+
+// Secondary line for list rows: notes, then tags, then who has it.
+export const subtitleOf = (item) => [
+  item.description,
+  (item.tags || []).length > 0 ? item.tags.map(t => `#${t}`).join(' ') : null,
+  item.lentTo ? `Lent to ${item.lentTo}` : null,
+].filter(Boolean).join(' · ');
+
+export const Switch =({ checked, onChange, label, disabled }) => (
   <input
     type="checkbox"
     role="switch"

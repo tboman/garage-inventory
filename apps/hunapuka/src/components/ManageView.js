@@ -5,7 +5,9 @@ import SearchResults from './SearchResults';
 import PlacementEditor from './PlacementEditor';
 import ItemInspector from './ItemInspector';
 import NewItemSheet from './NewItemSheet';
-import { NavBar, BarButton, SearchField, Sheet } from './ui';
+import MoveSheet from './MoveSheet';
+import LabelSheet from './LabelSheet';
+import { NavBar, BarButton, SearchField, Sheet, matchesQuery } from './ui';
 
 /**
  * Your own inventory as an editable outline. On wide screens the selected
@@ -21,6 +23,7 @@ const ManageView = ({
   moveItem,
   updateItem,
   setOutOfDate,
+  setLentTo,
   deleteItem,
   addItem,
   placeItem,
@@ -31,7 +34,10 @@ const ManageView = ({
 }) => {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(focusItemId);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // Opening a label's link (?id=) on a phone shows that item straight away.
+  const [sheetOpen, setSheetOpen] = useState(() => !!focusItemId && !inspectorPane && items.some(i => i.id === focusItemId));
+  // A sheet that acts on one item: { kind: 'move' | 'label', id }.
+  const [tool, setTool] = useState(null);
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
   // null when not arranging; { id } where id is a container id or null for root.
@@ -88,13 +94,23 @@ const ManageView = ({
     .filter(item => item.locationId === null)
     .sort((a, b) => a.order - b.order);
 
-  const q = query.trim().toLowerCase();
-  const results = q
-    ? items.filter(item =>
-        item.name.toLowerCase().includes(q) ||
-        (item.description && item.description.toLowerCase().includes(q)) ||
-        String(item.id).includes(q))
-    : [];
+  const q = query.trim();
+  const results = q ? items.filter(item => matchesQuery(item, q)) : [];
+
+  // Tool sheets replace the details sheet on phones (two stacked sheets would
+  // fight over Escape and the back gesture) and hand back to it when done.
+  const openTool = (kind, id) => {
+    setEditing(false);
+    if (!inspectorPane) setSheetOpen(false);
+    setTool({ kind, id });
+  };
+
+  const closeTool = () => {
+    setTool(null);
+    if (!inspectorPane) setSheetOpen(true);
+  };
+
+  const toolItem = tool ? items.find(i => i.id === tool.id) || null : null;
 
   const reveal = (item) => {
     setQuery('');
@@ -124,6 +140,10 @@ const ManageView = ({
       addItem={addItem}
       onArrange={(id) => { closeSheet(); setArranging({ id }); }}
       onToggleOutOfDate={setOutOfDate}
+      onLend={setLentTo}
+      onMove={(id) => openTool('move', id)}
+      onLabel={(id) => openTool('label', id)}
+      onTagSearch={(tag) => { closeSheet(); setQuery(`#${tag}`); }}
       onPhotoAdded={onPhotoAdded}
       onPhotoRemoved={onPhotoRemoved}
       onError={onError}
@@ -222,6 +242,21 @@ const ManageView = ({
           {inspector}
         </Sheet>
       )}
+
+      <MoveSheet
+        open={tool?.kind === 'move' && !!toolItem}
+        item={toolItem}
+        items={items}
+        onMove={(id, target) => { moveItem(id, target); onFocusItem(id); }}
+        onClose={closeTool}
+      />
+
+      <LabelSheet
+        open={tool?.kind === 'label' && !!toolItem}
+        item={toolItem}
+        items={items}
+        onClose={closeTool}
+      />
 
       <NewItemSheet
         open={creating}
