@@ -1,17 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { ensureShareIndex, addShare, removeShare, fetchSharedWithMe } from '../api';
+import { ensureShareIndex, addShare, removeShare } from '../api';
 import ConnectedAgents from './ConnectedAgents';
+import { NavBar, Group, Avatar, Segmented } from './ui';
+import { THEME_OPTIONS } from '../useTheme';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Rules read this whole list on every access check, so keep it small.
 const MAX_SHARES = 50;
 
-const SharingSection = ({ user, onError, onViewShared, activeOwnerUid }) => {
+const SharingSection = ({ user, onError, onViewShared, activeOwnerUid, sharedWithMe, loadingShared, onSignOut, banners, themePreference, onThemeChange }) => {
   const [emails, setEmails] = useState([]);
-  const [sharedWithMe, setSharedWithMe] = useState([]);
-  // Tracked apart so a failure on one list does not blank the other.
   const [loadingMine, setLoadingMine] = useState(true);
-  const [loadingTheirs, setLoadingTheirs] = useState(true);
   const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -22,10 +21,6 @@ const SharingSection = ({ user, onError, onViewShared, activeOwnerUid }) => {
       .then(list => { if (!cancelled) setEmails(list); })
       .catch(err => onError(`Failed to load your share list: ${err.message}`))
       .finally(() => { if (!cancelled) setLoadingMine(false); });
-    fetchSharedWithMe()
-      .then(list => { if (!cancelled) setSharedWithMe(list); })
-      .catch(err => onError(`Failed to load inventories shared with you: ${err.message}`))
-      .finally(() => { if (!cancelled) setLoadingTheirs(false); });
     return () => { cancelled = true; };
   }, [onError]);
 
@@ -82,116 +77,133 @@ const SharingSection = ({ user, onError, onViewShared, activeOwnerUid }) => {
 
   return (
     <div className="sharing-section">
-      <h2 className="h5 mb-3">Sharing</h2>
+      <NavBar title="Sharing" />
+      {banners}
 
-      <div className="sharing-card mb-3">
-        <div className="text-muted small">Signed in as</div>
-        <div className="fw-semibold">{user.email}</div>
-        <div className="text-muted small mt-1">
-          This is the address other people add to share their inventory with you.
+      <div className="hp-settings">
+        <div className="hp-settings-col">
+          <Group footer="This is the address other people add to share their inventory with you.">
+            <div className="hp-row hp-row-profile">
+              <Avatar name={user.displayName || user.email} size="lg" />
+              <span className="hp-row-text">
+                <span className="hp-row-title">{user.displayName || 'Signed in'}</span>
+                <span className="hp-row-subtitle">{user.email}</span>
+              </span>
+            </div>
+          </Group>
+
+          <Group
+            header="Shared with Me"
+            footer="Inventories other people have shared with you. You can look, not change."
+          >
+            {loadingShared ? (
+              <div className="hp-row hp-row-muted">Loading…</div>
+            ) : sharedWithMe.length === 0 ? (
+              <div className="hp-row hp-row-muted">Nobody has shared an inventory with you yet.</div>
+            ) : (
+              sharedWithMe.map(owner => {
+                const viewing = activeOwnerUid === owner.uid;
+                return (
+                  <button
+                    key={owner.uid}
+                    type="button"
+                    className="hp-row is-link"
+                    onClick={() => onViewShared(owner)}
+                    aria-current={viewing ? 'true' : undefined}
+                  >
+                    <Avatar name={owner.ownerName || owner.ownerEmail} />
+                    <span className="hp-row-text">
+                      <span className="hp-row-title">{owner.ownerName || owner.ownerEmail}</span>
+                      {owner.ownerName && <span className="hp-row-subtitle">{owner.ownerEmail}</span>}
+                    </span>
+                    {viewing && <span className="hp-row-detail">Viewing</span>}
+                    <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
+                  </button>
+                );
+              })
+            )}
+          </Group>
+
+          <Group header="Appearance" footer="System follows your device’s light or dark setting.">
+            <div className="hp-row hp-row-segmented">
+              <Segmented
+                label="Appearance"
+                value={themePreference}
+                onChange={onThemeChange}
+                options={THEME_OPTIONS}
+                labels="always"
+                block
+              />
+            </div>
+          </Group>
+
+          <Group>
+            <button type="button" className="hp-row is-link is-danger is-centered" onClick={onSignOut}>
+              <span className="hp-row-title">Sign Out</span>
+            </button>
+          </Group>
+        </div>
+
+        <div className="hp-settings-col">
+          <Group
+            header="Share My Inventory"
+            footer={
+              <>
+                Anyone listed here can view your whole inventory, read only. They cannot add, edit,
+                move, or delete anything. Item names, descriptions and structure are shared; photos
+                live in your own Google Drive and stay private to you.
+              </>
+            }
+          >
+            <form onSubmit={addEmail} className="hp-row hp-row-input">
+              <i className="fas fa-user-plus hp-row-icon" aria-hidden="true"></i>
+              <input
+                type="email"
+                className="hp-row-field"
+                placeholder="their-google-account@example.com"
+                aria-label="Email address to share with"
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                disabled={loadingMine}
+              />
+              <button
+                type="submit"
+                className="hp-btn is-plain"
+                disabled={loadingMine || saving || !input.trim()}
+              >
+                Share
+              </button>
+            </form>
+            {notice && <div className="hp-row hp-row-warning">{notice}</div>}
+            {loadingMine ? (
+              <div className="hp-row hp-row-muted">Loading…</div>
+            ) : emails.length === 0 ? (
+              <div className="hp-row hp-row-muted">Not shared with anyone yet.</div>
+            ) : (
+              emails.map(email => (
+                <div key={email} className="hp-row">
+                  <button
+                    type="button"
+                    className="hp-remove"
+                    onClick={() => removeEmail(email)}
+                    disabled={saving}
+                    title={`Stop sharing with ${email}`}
+                    aria-label={`Stop sharing with ${email}`}
+                  >
+                    <i className="fas fa-circle-minus" aria-hidden="true"></i>
+                  </button>
+                  <Avatar name={email} size="sm" />
+                  <span className="hp-row-text">
+                    <span className="hp-row-title">{email}</span>
+                  </span>
+                </div>
+              ))
+            )}
+          </Group>
+
+          <ConnectedAgents onError={onError} />
         </div>
       </div>
-
-      <div className="sharing-card mb-3">
-        <h3 className="h6 mb-1">Shared with me</h3>
-        <p className="text-muted small mb-3">
-          Inventories other people have shared with you. You can look, not change.
-        </p>
-
-        {loadingTheirs ? (
-          <div className="text-muted small">Loading...</div>
-        ) : sharedWithMe.length === 0 ? (
-          <div className="text-muted small fst-italic">
-            Nobody has shared an inventory with you yet.
-          </div>
-        ) : (
-          <ul className="list-group list-group-flush share-list">
-            {sharedWithMe.map(owner => (
-              <li key={owner.uid} className="list-group-item d-flex align-items-center gap-2 px-0">
-                <i className="fas fa-box-open text-muted"></i>
-                <span className="flex-grow-1 text-break">
-                  {owner.ownerName || owner.ownerEmail}
-                  {owner.ownerName && (
-                    <span className="text-muted small d-block">{owner.ownerEmail}</span>
-                  )}
-                </span>
-                {activeOwnerUid === owner.uid ? (
-                  <span className="badge bg-secondary flex-shrink-0">Viewing</span>
-                ) : (
-                  <button
-                    className="btn btn-outline-primary btn-sm flex-shrink-0"
-                    onClick={() => onViewShared(owner)}
-                  >
-                    <i className="fas fa-eye me-1"></i>View
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="sharing-card">
-        <h3 className="h6 mb-1">Share my inventory</h3>
-        <p className="text-muted small mb-3">
-          Anyone listed here can view your whole inventory, read only. They cannot
-          add, edit, move, or delete anything. Remove an address to revoke access.
-        </p>
-
-        <form onSubmit={addEmail} className="d-flex gap-2 mb-2 flex-wrap">
-          <input
-            type="email"
-            className="form-control form-control-sm flex-grow-1"
-            style={{ minWidth: 200 }}
-            placeholder="their-google-account@example.com"
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            disabled={loadingMine}
-          />
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm flex-shrink-0"
-            disabled={loadingMine || saving || !input.trim()}
-          >
-            <i className="fas fa-plus me-1"></i>Share
-          </button>
-        </form>
-
-        {notice && <div className="alert alert-warning py-2 px-3 small">{notice}</div>}
-
-        {loadingMine ? (
-          <div className="text-muted small">Loading...</div>
-        ) : emails.length === 0 ? (
-          <div className="text-muted small fst-italic">
-            Not shared with anyone yet.
-          </div>
-        ) : (
-          <ul className="list-group list-group-flush share-list">
-            {emails.map(email => (
-              <li key={email} className="list-group-item d-flex align-items-center gap-2 px-0">
-                <i className="fas fa-user text-muted"></i>
-                <span className="flex-grow-1 text-break">{email}</span>
-                <button
-                  className="btn btn-outline-danger btn-sm flex-shrink-0"
-                  onClick={() => removeEmail(email)}
-                  disabled={saving}
-                  title={`Stop sharing with ${email}`}
-                >
-                  <i className="fas fa-times"></i>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <p className="text-muted small mt-3 mb-0">
-          <i className="fas fa-circle-info me-1"></i>
-          Item names, descriptions and structure are shared. Photos live in your
-          own Google Drive and stay private to you.
-        </p>
-      </div>
-
-      <ConnectedAgents onError={onError} />
     </div>
   );
 };

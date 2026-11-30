@@ -3,21 +3,19 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { fetchItems, fetchItemsFor, createItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
-import TreeItem from './components/TreeItem';
-import RootDropZone from './components/RootDropZone';
-import AddItemForm from './components/AddItemForm';
+import { fetchItems, fetchItemsFor, fetchSharedWithMe, createItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
 import ErrorAlert from './components/ErrorAlert';
-import SearchBar from './components/SearchBar';
-import SearchResults from './components/SearchResults';
 import LoginScreen from './components/LoginScreen';
 import BrowseMode from './components/BrowseMode';
-import PlacementEditor from './components/PlacementEditor';
+import ManageView from './components/ManageView';
 import SharingSection from './components/SharingSection';
+import { Sidebar, TabBar } from './components/Shell';
 import { hasValidGoogleToken, subscribeGoogleToken, getGoogleAccessToken } from './googleToken';
 import { useAuth } from './contexts/AuthContext';
+import useMediaQuery, { WIDE, XWIDE } from './useMediaQuery';
+import useTheme from './useTheme';
 
-// The two modes live in the URL so a browse position survives a refresh and the
+// The modes live in the URL so a browse position survives a refresh and the
 // browser back button walks back up the containers you drilled into.
 function readView() {
   const params = new URLSearchParams(window.location.search);
@@ -47,24 +45,34 @@ function writeView(view, at, { replace = false } = {}) {
   window.history[replace ? 'replaceState' : 'pushState']({}, '', url);
 }
 
+const Spinner = ({ label }) => (
+  <div className="hp-loading">
+    <span className="spinner-border" role="status" aria-label={label || 'Loading'}></span>
+    {label && <p>{label}</p>}
+  </div>
+);
+
 function App() {
   const { user, authLoading, logOut } = useAuth();
+  const isWide = useMediaQuery(WIDE);
+  const isXWide = useMediaQuery(XWIDE);
+  const { preference: themePreference, setPreference: setThemePreference, theme } = useTheme();
+  const isDark = theme === 'dark';
+
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
   const [focusItemId, setFocusItemId] = useState(() => {
     const params = new URLSearchParams(window.location.search);
-    const id = params.get('id');
-    return id || null;
+    return params.get('id') || null;
   });
   const [viewMode, setViewMode] = useState(() => readView().view);
   const [browseAt, setBrowseAt] = useState(() => readView().at);
-  // null when not arranging; { id } where id is a container id or null for root.
-  const [arranging, setArranging] = useState(null);
   // null while looking at your own inventory; otherwise the owner whose
   // inventory is on screen, which is always read only.
   const [activeOwner, setActiveOwner] = useState(null);
+  const [sharedWithMe, setSharedWithMe] = useState([]);
+  const [loadingShared, setLoadingShared] = useState(true);
   const [driveConnected, setDriveConnected] = useState(() => hasValidGoogleToken());
   const [reconnecting, setReconnecting] = useState(false);
 
@@ -80,6 +88,18 @@ function App() {
       .catch(err => setError(`Failed to load items: ${err.message}`))
       .finally(() => setLoading(false));
   }, [user, activeOwner]);
+
+  // The sidebar lists shared inventories wherever you are, so load them once.
+  useEffect(() => {
+    if (!user) return undefined;
+    let cancelled = false;
+    setLoadingShared(true);
+    fetchSharedWithMe()
+      .then(list => { if (!cancelled) setSharedWithMe(list); })
+      .catch(err => { if (!cancelled) setError(`Failed to load inventories shared with you: ${err.message}`); })
+      .finally(() => { if (!cancelled) setLoadingShared(false); });
+    return () => { cancelled = true; };
+  }, [user]);
 
   useEffect(() => {
     const onPop = () => {
@@ -104,6 +124,13 @@ function App() {
     };
   }, []);
 
+  // Keep the page behind overscroll the same colour as the app (useTheme
+  // handles the browser chrome colour).
+  useEffect(() => {
+    document.body.classList.add('hp-body');
+    return () => document.body.classList.remove('hp-body');
+  }, []);
+
   const handleError = useCallback((message) => {
     setError(message);
   }, []);
@@ -123,18 +150,18 @@ function App() {
         ? Math.min(...siblings.map(s => s.order)) - 1
         : 0;
 
-      const newItem = {
+      const created = await createItem({
         name,
         locationId,
         description,
         order: newOrder,
         photos: [],
-      };
-
-      const created = await createItem(newItem);
+      });
       setItems(prev => [...prev, created]);
+      return created;
     } catch (err) {
       setError(`Failed to add item: ${err.message}`);
+      return null;
     }
   };
 
@@ -152,6 +179,7 @@ function App() {
   };
 
   const moveItem = async (draggedItemId, targetLocationId) => {
+    if (draggedItemId === targetLocationId) return;
     const descendantIds = getDescendantIds(draggedItemId, items);
     if (descendantIds.includes(targetLocationId)) {
       setError('Cannot move an item into its own descendant');
@@ -204,7 +232,7 @@ function App() {
     }
   };
 
-  const deleteItem = async (id, childCount) => {
+  const deleteItem = async (id) => {
     const allDescendantIds = getDescendantIds(id, items);
     const totalDescendants = allDescendantIds.length;
 
@@ -239,15 +267,25 @@ function App() {
     ));
   };
 
-  const navigateBrowse = (id) => {
+  const navigateBrowse = useCallback((id) => {
     setBrowseAt(id);
     writeView('browse', id);
-  };
+  }, []);
 
   const enterBrowse = () => {
+    // Choosing Browse again while already there goes back to the top, the way
+    // tapping the current tab does on iOS.
+    if (viewMode === 'browse') {
+      if (browseAt != null) navigateBrowse(null);
+      return;
+    }
     setViewMode('browse');
-    setArranging(null);
     writeView('browse', browseAt);
+  };
+
+  const openPlace = (id) => {
+    setViewMode('browse');
+    navigateBrowse(id);
   };
 
   // Interactive re-auth belongs on a real click, never on an image mount.
@@ -265,7 +303,6 @@ function App() {
 
   const enterSharing = () => {
     setViewMode('sharing');
-    setArranging(null);
     writeView('sharing', null);
   };
 
@@ -274,7 +311,6 @@ function App() {
   const viewSharedInventory = (owner) => {
     setActiveOwner(owner);
     setBrowseAt(null);
-    setArranging(null);
     setViewMode('browse');
     writeView('browse', null);
   };
@@ -282,218 +318,171 @@ function App() {
   const returnToMyInventory = () => {
     setActiveOwner(null);
     setBrowseAt(null);
-    setArranging(null);
     setViewMode('manage');
     writeView('manage', null);
   };
 
   const enterManage = () => {
-    // Reached from the header and from Browse's own exit button, so this is the
-    // one place that has to refuse to open the editor on someone else's items.
+    // The one place that has to refuse to open the editor on someone else's items.
     if (activeOwner) {
       returnToMyInventory();
       return;
     }
     setViewMode('manage');
-    setArranging(null);
     writeView('manage', null);
   };
 
-  const rootItems = items
-    .filter(item => item.locationId === null)
-    .sort((a, b) => a.order - b.order);
+  const selectSection = (view) => {
+    if (view === 'browse') enterBrowse();
+    else if (view === 'sharing') enterSharing();
+    else enterManage();
+  };
 
-  const searchResults = searchQuery.trim()
-    ? items.filter(item => {
-        const q = searchQuery.toLowerCase();
-        return item.name.toLowerCase().includes(q) ||
-               (item.description && item.description.toLowerCase().includes(q)) ||
-               String(item.id).includes(q);
-      })
-    : [];
+  const places = useMemo(() => {
+    const counts = new Map();
+    for (const item of items) {
+      if (item.locationId != null) counts.set(item.locationId, (counts.get(item.locationId) || 0) + 1);
+    }
+    return items
+      .filter(item => item.locationId === null)
+      .sort((a, b) => a.order - b.order)
+      .map(item => ({ id: item.id, name: item.name, count: counts.get(item.id) || 0 }));
+  }, [items]);
 
-  const isSearching = searchQuery.trim().length > 0;
-
-  const focusAncestorIds = useMemo(() => {
-    if (!focusItemId) return new Set();
-    const ids = new Set();
-    let id = focusItemId;
-    while (id !== null) {
+  // The top-level place the browse position sits under, for the sidebar highlight.
+  const activePlaceId = useMemo(() => {
+    if (viewMode !== 'browse' || browseAt == null) return null;
+    let id = browseAt;
+    let last = null;
+    while (id != null) {
+      // eslint-disable-next-line no-loop-func
       const item = items.find(i => i.id === id);
       if (!item) break;
-      ids.add(item.id);
+      last = item.id;
       id = item.locationId;
     }
-    return ids;
-  }, [focusItemId, items]);
+    return last;
+  }, [viewMode, browseAt, items]);
 
   if (authLoading) {
-    return (
-      <div className="loading-container">
-        <div className="spinner-border text-secondary mb-3" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-      </div>
-    );
+    return <div className="hp-app"><Spinner /></div>;
   }
 
   if (!user) {
     return <LoginScreen />;
   }
 
+  const ownerName = activeOwner ? (activeOwner.ownerName || activeOwner.ownerEmail) : null;
+  const ownerFirst = ownerName ? ownerName.split(/[\s@]/)[0] : null;
+
+  const banners = (activeOwner || !driveConnected) ? (
+    <div className="hp-banners">
+      {activeOwner && (
+        <div className="hp-banner is-blue">
+          <i className="fas fa-eye" aria-hidden="true"></i>
+          <span className="hp-banner-text">
+            Viewing <strong>{ownerName}</strong>’s inventory. Read only.
+          </span>
+          <button type="button" className="hp-btn is-plain" onClick={returnToMyInventory}>Back to Mine</button>
+        </div>
+      )}
+      {!driveConnected && (
+        <div className="hp-banner is-orange">
+          <i className="fas fa-image" aria-hidden="true"></i>
+          <span className="hp-banner-text">Photos need Google Drive access to load.</span>
+          <button type="button" className="hp-btn is-plain" onClick={reconnectDrive} disabled={reconnecting}>
+            {reconnecting ? 'Connecting…' : 'Reconnect'}
+          </button>
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  let content;
+  if (viewMode === 'sharing') {
+    content = (
+      <SharingSection
+        user={user}
+        onError={handleError}
+        onViewShared={viewSharedInventory}
+        activeOwnerUid={activeOwner ? activeOwner.uid : null}
+        sharedWithMe={sharedWithMe}
+        loadingShared={loadingShared}
+        onSignOut={logOut}
+        themePreference={themePreference}
+        onThemeChange={setThemePreference}
+        banners={banners}
+      />
+    );
+  } else if (loading) {
+    content = <Spinner label="Loading inventory…" />;
+  } else if (viewMode === 'browse') {
+    content = (
+      <BrowseMode
+        items={items}
+        at={browseAt}
+        onNavigate={navigateBrowse}
+        canShowPhotos={!activeOwner && driveConnected}
+        rootTitle={activeOwner ? `${ownerFirst}’s Things` : 'Browse'}
+        banners={banners}
+      />
+    );
+  } else {
+    content = (
+      <ManageView
+        items={items}
+        banners={banners}
+        inspectorPane={isXWide}
+        focusItemId={focusItemId}
+        onFocusItem={setFocusItemId}
+        moveItem={moveItem}
+        updateItem={updateItem}
+        deleteItem={deleteItem}
+        addItem={addItem}
+        placeItem={placeItem}
+        unplaceItem={unplaceItem}
+        onPhotoAdded={handlePhotoAdded}
+        onPhotoRemoved={handlePhotoRemoved}
+        onError={handleError}
+      />
+    );
+  }
+
   return (
     <DndProvider backend={HTML5Backend}>
-      <div className="app-container">
-        <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-          <h1 className="app-header mb-0">HunaPuka</h1>
-          <div className="d-flex align-items-center gap-2">
-            <div className="btn-group btn-group-sm" role="group" aria-label="View mode">
-              <button
-                type="button"
-                className={`btn ${viewMode === 'browse' ? 'btn-secondary' : 'btn-outline-secondary'}`}
-                onClick={enterBrowse}
-              >
-                <i className="fas fa-images me-1"></i>Browse
-              </button>
-              <button
-                type="button"
-                className={`btn ${viewMode === 'manage' ? 'btn-secondary' : 'btn-outline-secondary'}`}
-                onClick={enterManage}
-              >
-                <i className="fas fa-pen me-1"></i>Manage
-              </button>
-              <button
-                type="button"
-                className={`btn ${viewMode === 'sharing' ? 'btn-secondary' : 'btn-outline-secondary'}`}
-                onClick={enterSharing}
-              >
-                <i className="fas fa-share-nodes me-1"></i>Sharing
-              </button>
-            </div>
-            <span className="text-muted small d-none d-sm-inline">{user.displayName}</span>
-            <button className="btn btn-outline-secondary btn-sm" onClick={logOut}>
-              Sign out
-            </button>
-          </div>
-        </div>
+      <div className={`hp-app${isWide ? ' is-wide' : ' is-compact'}`} data-bs-theme={isDark ? 'dark' : 'light'}>
+        {isWide && (
+          <Sidebar
+            view={viewMode}
+            onSelect={selectSection}
+            user={user}
+            onSignOut={logOut}
+            themePreference={themePreference}
+            onThemeChange={setThemePreference}
+            places={loading ? [] : places}
+            placesTitle={activeOwner ? `${ownerFirst}’s Places` : 'Places'}
+            activePlaceId={activePlaceId}
+            onOpenPlace={openPlace}
+            sharedWithMe={sharedWithMe}
+            activeOwner={activeOwner}
+            onViewShared={viewSharedInventory}
+            onViewMine={returnToMyInventory}
+          />
+        )}
+
+        <main className="hp-main">
+          {content}
+        </main>
+
+        {!isWide && (
+          <TabBar
+            view={viewMode}
+            onSelect={selectSection}
+            sharedBadge={!!activeOwner}
+          />
+        )}
 
         <ErrorAlert message={error} onDismiss={() => setError(null)} />
-
-        {activeOwner && (
-          <div className="alert alert-info d-flex align-items-center gap-2 py-2 px-3">
-            <i className="fas fa-eye"></i>
-            <span className="small flex-grow-1">
-              Viewing <strong>{activeOwner.ownerName || activeOwner.ownerEmail}</strong>'s
-              inventory. Read only.
-            </span>
-            <button
-              className="btn btn-outline-secondary btn-sm flex-shrink-0"
-              onClick={returnToMyInventory}
-            >
-              Back to mine
-            </button>
-          </div>
-        )}
-
-        {!driveConnected && (
-          <div className="alert alert-warning d-flex align-items-center gap-2 py-2 px-3">
-            <i className="fas fa-image"></i>
-            <span className="small flex-grow-1">
-              Photos need Google Drive access to load.
-            </span>
-            <button
-              className="btn btn-warning btn-sm flex-shrink-0"
-              onClick={reconnectDrive}
-              disabled={reconnecting}
-            >
-              {reconnecting ? 'Connecting...' : 'Reconnect'}
-            </button>
-          </div>
-        )}
-
-        {viewMode === 'sharing' ? (
-          <SharingSection
-            user={user}
-            onError={handleError}
-            onViewShared={viewSharedInventory}
-            activeOwnerUid={activeOwner ? activeOwner.uid : null}
-          />
-        ) : loading ? (
-          <div className="loading-container">
-            <div className="spinner-border text-secondary mb-3" role="status">
-              <span className="visually-hidden">Loading...</span>
-            </div>
-            <p>Loading inventory...</p>
-          </div>
-        ) : viewMode === 'browse' ? (
-          <BrowseMode
-            items={items}
-            at={browseAt}
-            onNavigate={navigateBrowse}
-            onExit={enterManage}
-            canShowPhotos={!activeOwner && driveConnected}
-          />
-        ) : arranging ? (
-          <PlacementEditor
-            container={arranging.id ? items.find(i => i.id === arranging.id) || null : null}
-            allItems={items}
-            onPlace={placeItem}
-            onUnplace={unplaceItem}
-            onNavigate={(id) => setArranging({ id })}
-            onClose={() => setArranging(null)}
-          />
-        ) : (
-          <>
-            <AddItemForm items={items} onAddItem={addItem} />
-
-            <div className="d-flex align-items-center gap-2 mb-2">
-              <div className="flex-grow-1">
-                <SearchBar query={searchQuery} onChange={setSearchQuery} />
-              </div>
-              <button
-                className="btn btn-outline-secondary btn-sm flex-shrink-0"
-                onClick={() => setArranging({ id: null })}
-                title="Arrange the top level visually"
-              >
-                <i className="fas fa-table-cells-large me-1"></i>Arrange
-              </button>
-            </div>
-
-            {isSearching ? (
-              <SearchResults results={searchResults} allItems={items} />
-            ) : rootItems.length === 0 ? (
-              <div className="empty-state">
-                <i className="fas fa-box-open fa-2x mb-3 d-block"></i>
-                <p>No items yet. Add your first item above!</p>
-              </div>
-            ) : (
-              <RootDropZone moveItem={moveItem}>
-                {rootItems.map(item => (
-                  <TreeItem
-                    key={item.id}
-                    item={item}
-                    allItems={items}
-                    depth={0}
-                    moveItem={moveItem}
-                    updateItem={updateItem}
-                    deleteItem={deleteItem}
-                    addItem={addItem}
-                    onArrange={(id) => setArranging({ id })}
-                    onPhotoAdded={handlePhotoAdded}
-                    onPhotoRemoved={handlePhotoRemoved}
-                    onError={handleError}
-                    focusItemId={focusItemId}
-                    focusAncestorIds={focusAncestorIds}
-                    onClearFocus={() => {
-                      setFocusItemId(null);
-                      window.history.replaceState({}, '', window.location.pathname);
-                    }}
-                  />
-                ))}
-              </RootDropZone>
-            )}
-          </>
-        )}
       </div>
     </DndProvider>
   );

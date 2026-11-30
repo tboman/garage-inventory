@@ -26,10 +26,15 @@ const PhotoGallery = ({ item, onPhotoRemoved, onError }) => {
       else if (count > 1 && e.key === 'ArrowRight') setEnlarged(i => (i + 1) % count);
       else return;
       e.preventDefault();
+      e.stopPropagation();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Capture, so an inspector sheet underneath does not also close on Escape.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [open, count]);
+
+  // A different item reuses this component; never show its photo by index.
+  useEffect(() => { setEnlarged(null); }, [item.id]);
 
   if (count === 0) return null;
 
@@ -44,27 +49,25 @@ const PhotoGallery = ({ item, onPhotoRemoved, onError }) => {
   };
 
   return (
-    <div className="photo-gallery mt-2">
-      <div className="d-flex flex-wrap gap-2">
-        {photos.map((photo, idx) => (
-          <div key={idx} className="photo-thumb position-relative">
-            <DriveImage
-              src={photo}
-              alt={`${item.name} ${idx + 1}`}
-              className="rounded"
-              style={{ width: 64, height: 64, objectFit: 'cover', cursor: 'pointer' }}
-              onClick={() => setEnlarged(idx)}
-            />
+    <div className={`hp-photos${count === 1 ? ' is-single' : ''}`}>
+      {photos.map((photo, idx) => (
+        <div key={photo} className="hp-photo">
+          <button type="button" className="hp-photo-open" onClick={() => setEnlarged(idx)} aria-label={`Open photo ${idx + 1}`}>
+            <DriveImage src={photo} alt={`${item.name} ${idx + 1}`} />
+          </button>
+          {onPhotoRemoved && (
             <button
-              className="btn btn-danger btn-sm photo-delete-btn"
+              type="button"
+              className="hp-photo-delete"
               onClick={() => handleDelete(photo)}
               title="Remove photo"
+              aria-label={`Remove photo ${idx + 1}`}
             >
-              <i className="fas fa-times"></i>
+              <i className="fas fa-xmark" aria-hidden="true"></i>
             </button>
-          </div>
-        ))}
-      </div>
+          )}
+        </div>
+      ))}
 
       {open && (
         <div
@@ -83,12 +86,17 @@ const PhotoGallery = ({ item, onPhotoRemoved, onError }) => {
               alt={`${item.name} ${enlarged + 1}`}
               draggable={false}
             />
-            <button
-              className="btn btn-light btn-sm photo-lightbox-close"
-              onClick={() => setEnlarged(null)}
-              title="Close (Esc)"
-            >
-              <i className="fas fa-times"></i>
+          </div>
+
+          <div className="photo-lightbox-toolbar" onClick={e => e.stopPropagation()}>
+            {onPhotoRemoved ? (
+              <button type="button" className="hp-glassbtn is-danger" onClick={() => handleDelete(photos[enlarged])} title="Remove photo">
+                <i className="fas fa-trash" aria-hidden="true"></i>
+              </button>
+            ) : <span />}
+            {many && <span className="photo-lightbox-count">{enlarged + 1} of {count}</span>}
+            <button type="button" className="hp-glassbtn" onClick={() => setEnlarged(null)} title="Close (Esc)">
+              <i className="fas fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -110,7 +118,6 @@ const PhotoGallery = ({ item, onPhotoRemoved, onError }) => {
               >
                 <i className="fas fa-chevron-right"></i>
               </button>
-              <span className="photo-lightbox-count">{enlarged + 1} / {count}</span>
             </>
           )}
         </div>

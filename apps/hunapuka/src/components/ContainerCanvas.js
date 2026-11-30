@@ -30,7 +30,7 @@ const ContainerCanvas = ({
     <div
       ref={canvasRef}
       className={`container-canvas${backdrop ? '' : ' container-canvas-bare'}`}
-      style={{ aspectRatio: String(ratio) }}
+      style={{ '--ratio': ratio }}
     >
       {backdrop && (
         <DriveImage

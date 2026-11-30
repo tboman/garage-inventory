@@ -1,61 +1,41 @@
 import React from 'react';
-import DriveImage from './DriveImage';
+import { IconTile, tintFor } from './ui';
+import { pathOf } from './ItemInspector';
 
-const SearchResults = ({ results, allItems }) => {
-  const getBreadcrumb = (item) => {
-    const trail = [];
-    let id = item.locationId;
-    while (id !== null) {
-      // eslint-disable-next-line no-loop-func
-      const parent = allItems.find(i => i.id === id);
-      if (!parent) break;
-      trail.unshift(parent.name);
-      id = parent.locationId;
-    }
-    return trail;
-  };
-
+const SearchResults = ({ results, allItems, onSelect }) => {
   if (results.length === 0) {
     return (
-      <div className="text-center text-muted py-5">
-        <i className="fas fa-search fa-2x mb-3 d-block"></i>
-        <p>No results found</p>
+      <div className="hp-empty">
+        <i className="fas fa-magnifying-glass" aria-hidden="true"></i>
+        <p className="hp-empty-title">No Results</p>
+        <p>Check the spelling or try a different word.</p>
       </div>
     );
   }
 
   return (
-    <ul className="list-group search-results">
+    <div className="hp-group-body">
       {results.map(item => {
-        const breadcrumb = getBreadcrumb(item);
-        const firstPhoto = (item.photos || [])[0];
+        const trail = pathOf(item, allItems);
+        const hasChildren = allItems.some(i => i.locationId === item.id);
         return (
-          <li key={item.id} className="list-group-item search-result-item">
-            <div className="d-flex align-items-center">
-              {firstPhoto && (
-                <DriveImage
-                  src={firstPhoto}
-                  alt={item.name}
-                  className="rounded me-3"
-                  style={{ width: 48, height: 48, objectFit: 'cover' }}
-                />
-              )}
-              <div>
-                <strong>{item.name}</strong>
-                {breadcrumb.length > 0 && (
-                  <div className="text-muted small">
-                    {breadcrumb.join(' > ')} > {item.name}
-                  </div>
-                )}
-                {item.description && (
-                  <div className="text-muted small">{item.description}</div>
-                )}
-              </div>
-            </div>
-          </li>
+          <button key={item.id} type="button" className="hp-row is-link" onClick={() => onSelect(item)}>
+            <IconTile icon={hasChildren ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(trail.length)} size="sm" />
+            <span className="hp-row-text">
+              <span className="hp-row-title">{item.name}</span>
+              <span className="hp-row-subtitle">
+                {trail.length > 0 ? trail.map(p => p.name).join(' › ') : 'Top level'}
+                {item.description ? ` · ${item.description}` : ''}
+              </span>
+            </span>
+            {(item.photos || []).length > 0 && (
+              <span className="hp-row-detail"><i className="fas fa-camera" aria-hidden="true"></i> {item.photos.length}</span>
+            )}
+            <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
+          </button>
         );
       })}
-    </ul>
+    </div>
   );
 };
 

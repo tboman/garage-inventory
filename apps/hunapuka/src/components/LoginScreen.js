@@ -5,12 +5,20 @@ const LoginScreen = () => {
   const { signInWithGoogle } = useAuth();
 
   return (
-    <div className="d-flex flex-column align-items-center justify-content-center" style={{ minHeight: '100vh' }}>
-      <h1 className="mb-4">HunaPuka</h1>
-      <p className="text-muted mb-4">Garage Inventory Manager</p>
-      <button className="btn btn-outline-dark btn-lg" onClick={signInWithGoogle}>
-        <i className="fab fa-google me-2"></i>Sign in with Google
-      </button>
+    <div className="hp-login">
+      <div className="hp-login-card">
+        <img className="hp-login-icon" src="/favicon.svg" alt="" width="88" height="88" />
+        <h1>HunaPuka</h1>
+        <p>Everything you own, and exactly where it is.</p>
+        <ul className="hp-login-points">
+          <li><i className="fas fa-box-open" aria-hidden="true"></i> Boxes inside shelves inside rooms, as deep as you like</li>
+          <li><i className="fas fa-camera" aria-hidden="true"></i> Photos stay in your own Google Drive</li>
+          <li><i className="fas fa-user-group" aria-hidden="true"></i> Share a read-only view with family</li>
+        </ul>
+        <button type="button" className="hp-btn is-filled is-large" onClick={signInWithGoogle}>
+          <i className="fab fa-google" aria-hidden="true"></i> Continue with Google
+        </button>
+      </div>
     </div>
   );
 };

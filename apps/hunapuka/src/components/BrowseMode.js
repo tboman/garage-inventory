@@ -3,18 +3,36 @@ import ContainerCanvas from './ContainerCanvas';
 import DriveImage from './DriveImage';
 import PhotoViewer from './PhotoViewer';
 import { resolvePlacements } from '../autoLayout';
+import { NavBar, BackButton, SearchField, Segmented, IconTile, tintFor } from './ui';
+
+const LAYOUT_KEY = 'hunapuka.browseLayout';
+
+const readLayout = () => {
+  try {
+    return window.localStorage.getItem(LAYOUT_KEY) === 'grid' ? 'grid' : 'canvas';
+  } catch {
+    return 'canvas';
+  }
+};
 
 /**
- * Read-only graphical browser. One container fills the screen as its own photo
- * canvas; pins with a child count descend, leaves open a full-frame photo
- * viewer that steps through every photo in the location. Nothing
- * in here writes to Firestore.
+ * Read-only graphical browser. One container at a time, shown either as its
+ * own photo canvas with the contents pinned on it, or as a grid of cards that
+ * uses the full width. Containers descend; leaves open a full-frame photo
+ * viewer that steps through every photo in the location. Nothing in here
+ * writes to Firestore.
  */
-const BrowseMode = ({ items, at, onNavigate, onExit, canShowPhotos }) => {
+const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse', banners }) => {
   const [query, setQuery] = useState('');
   const [highlightId, setHighlightId] = useState(null);
-  // Index into `strip`, or null when the canvas is showing.
+  // Index into `strip`, or null when the canvas or grid is showing.
   const [viewIndex, setViewIndex] = useState(null);
+  const [layout, setLayoutState] = useState(readLayout);
+
+  const setLayout = (next) => {
+    setLayoutState(next);
+    try { window.localStorage.setItem(LAYOUT_KEY, next); } catch { /* private mode */ }
+  };
 
   const childCounts = useMemo(() => {
     const counts = new Map();
@@ -51,10 +69,11 @@ const BrowseMode = ({ items, at, onNavigate, onExit, canShowPhotos }) => {
   }, [items, containerId, childCounts]);
 
   // Photos are unreachable on a shared inventory (drive.file only covers files
-  // this account made through this app) and with Drive disconnected. Rather than
-  // a canvas of grey placeholders, fall back to a plain list.
+  // this account made through this app) and with Drive disconnected. A canvas
+  // of grey placeholders helps nobody, so those cases always get the grid.
   const anyPhotosHere = pins.some(p => (p.photos || []).length > 0);
-  const useList = !canShowPhotos || !anyPhotosHere;
+  const canCanvas = canShowPhotos && anyPhotosHere;
+  const effectiveLayout = canCanvas ? layout : 'grid';
 
   const backdrop = container && container.photos && container.photos.length > 0
     ? container.photos[0]
@@ -83,6 +102,7 @@ const BrowseMode = ({ items, at, onNavigate, onExit, canShowPhotos }) => {
       go(item.id);
       return;
     }
+    if (!canShowPhotos) return;
     const idx = strip.findIndex(e => e.item.id === item.id);
     if (idx >= 0) setViewIndex(idx);
   };
@@ -136,151 +156,161 @@ const BrowseMode = ({ items, at, onNavigate, onExit, canShowPhotos }) => {
         (item.description && item.description.toLowerCase().includes(q)))
     : [];
 
+  const parent = trail.length > 1 ? trail[trail.length - 2] : null;
+  const depth = trail.length;
+
   return (
     <div className="browse-mode">
-      <div className="browse-bar">
-        <nav className="crumbs">
-          <button className="btn btn-link btn-sm p-0" onClick={() => go(null)} title="Top level">
-            <i className="fas fa-home"></i>
-          </button>
-          {trail.map((item, idx) => (
-            <span key={item.id}>
-              <span className="crumb-sep">/</span>
-              {idx === trail.length - 1 && viewIndex == null ? (
-                <span className="crumb-current">{item.name}</span>
-              ) : (
-                <button className="btn btn-link btn-sm p-0" onClick={() => go(item.id)}>
-                  {item.name}
-                </button>
-              )}
-            </span>
-          ))}
-          {viewIndex != null && strip[viewIndex] && (
-            <span>
-              <span className="crumb-sep">/</span>
-              <span className="crumb-current">{strip[viewIndex].item.name}</span>
-            </span>
-          )}
-        </nav>
-        <input
-          type="search"
-          className="form-control form-control-sm browse-search"
-          placeholder="Find anything..."
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-        />
-      </div>
+      <NavBar
+        title={container ? container.name : rootTitle}
+        leading={container && (
+          <BackButton label={parent ? parent.name : rootTitle} onClick={() => go(container.locationId)} />
+        )}
+        trailing={canCanvas && !q && (
+          <Segmented
+            label="Layout"
+            value={effectiveLayout}
+            onChange={(v) => { setViewIndex(null); setLayout(v); }}
+            options={[
+              { value: 'canvas', label: 'Canvas', icon: 'fas fa-image' },
+              { value: 'grid', label: 'Grid', icon: 'fas fa-table-cells' },
+            ]}
+          />
+        )}
+      >
+        <div className="hp-browse-accessory">
+          <SearchField value={query} onChange={setQuery} placeholder="Find anything" />
+        </div>
+        {trail.length > 0 && !q && (
+          <nav className="hp-pathbar" aria-label="Path">
+            <button type="button" onClick={() => go(null)}>
+              <i className="fas fa-house" aria-hidden="true"></i>
+              <span className="hp-visually-hidden">{rootTitle}</span>
+            </button>
+            {trail.map((item, idx) => (
+              <React.Fragment key={item.id}>
+                <i className="fas fa-chevron-right hp-pathbar-sep" aria-hidden="true"></i>
+                {idx === trail.length - 1 && viewIndex == null ? (
+                  <span className="is-current" aria-current="page">{item.name}</span>
+                ) : (
+                  <button type="button" onClick={() => go(item.id)}>{item.name}</button>
+                )}
+              </React.Fragment>
+            ))}
+            {viewIndex != null && strip[viewIndex] && (
+              <>
+                <i className="fas fa-chevron-right hp-pathbar-sep" aria-hidden="true"></i>
+                <span className="is-current" aria-current="page">{strip[viewIndex].item.name}</span>
+              </>
+            )}
+          </nav>
+        )}
+      </NavBar>
 
-      {q ? (
-        <ul className="list-group browse-results">
-          {results.length === 0 && (
-            <li className="list-group-item text-muted text-center py-4">No match for that</li>
-          )}
-          {results.map(item => {
-            const path = pathOf(item);
-            return (
-              <li key={item.id} className="list-group-item browse-result">
-                <button
-                  className="browse-result-btn"
-                  onClick={() => {
-                    setQuery('');
-                    go(item.locationId, item.id);
-                  }}
-                >
-                  {canShowPhotos && (
-                    <span className="browse-result-thumb">
-                      {item.photos && item.photos.length > 0
-                        ? <DriveImage src={item.photos[0]} alt={item.name} />
-                        : <i className="fas fa-box"></i>}
-                    </span>
-                  )}
-                  <span className="browse-result-text">
-                    <strong>{item.name}</strong>
-                    <span className="text-muted small d-block">
-                      {path.length > 0 ? path.join(' / ') : 'Top level'}
-                    </span>
-                  </span>
-                  <i className="fas fa-arrow-right text-muted"></i>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <>
-          {container && container.description && (
-            <p className="text-muted small mb-2">{container.description}</p>
-          )}
+      {banners}
 
-          {viewIndex != null && !useList ? (
-            <PhotoViewer
-              entries={strip}
-              index={viewIndex}
-              onStep={step}
-              onClose={() => setViewIndex(null)}
-              onOpenContainer={(item) => go(item.id)}
-            />
-          ) : useList ? (
-            pins.length === 0 ? (
-              <div className="empty-state">Nothing in here yet</div>
+      <div className="hp-browse">
+        {q ? (
+          results.length === 0 ? (
+            <div className="hp-empty">
+              <i className="fas fa-magnifying-glass" aria-hidden="true"></i>
+              <p className="hp-empty-title">No Results for “{query.trim()}”</p>
+            </div>
+          ) : (
+            <div className="hp-group-body">
+              {results.map(item => {
+                const path = pathOf(item);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="hp-row is-link"
+                    onClick={() => {
+                      setQuery('');
+                      go(item.locationId, item.id);
+                    }}
+                  >
+                    {canShowPhotos && item.photos && item.photos.length > 0 ? (
+                      <span className="hp-thumb"><DriveImage src={item.photos[0]} alt="" /></span>
+                    ) : (
+                      <IconTile icon={childCounts.get(item.id) ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(path.length)} size="sm" />
+                    )}
+                    <span className="hp-row-text">
+                      <span className="hp-row-title">{item.name}</span>
+                      <span className="hp-row-subtitle">{path.length > 0 ? path.join(' › ') : 'Top level'}</span>
+                    </span>
+                    <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
+                  </button>
+                );
+              })}
+            </div>
+          )
+        ) : (
+          <>
+            {container && container.description && viewIndex == null && (
+              <p className="hp-browse-desc">{container.description}</p>
+            )}
+
+            {viewIndex != null && canShowPhotos ? (
+              <PhotoViewer
+                entries={strip}
+                index={viewIndex}
+                onStep={step}
+                onClose={() => setViewIndex(null)}
+                onOpenContainer={(item) => go(item.id)}
+              />
+            ) : pins.length === 0 ? (
+              <div className="hp-empty">
+                <i className="fas fa-box-open" aria-hidden="true"></i>
+                <p className="hp-empty-title">Nothing In Here Yet</p>
+              </div>
+            ) : effectiveLayout === 'canvas' ? (
+              <ContainerCanvas
+                backdrop={backdrop}
+                pins={pins}
+                highlightId={highlightId}
+                onPinClick={openItem}
+                hint="Nothing in here yet"
+              />
             ) : (
-              <ul className="list-group browse-list">
+              <ul className={`hp-grid${canShowPhotos ? '' : ' is-compact'}`}>
                 {pins.map(item => {
                   const isContainer = item.childCount > 0;
-                  const photoCount = (item.photos || []).length;
-                  const Row = isContainer ? 'button' : 'div';
+                  const photo = canShowPhotos && item.photos && item.photos.length > 0 ? item.photos[0] : null;
+                  const clickable = isContainer || canShowPhotos;
+                  const Card = clickable ? 'button' : 'div';
                   return (
-                    <li
-                      key={item.id}
-                      className={`list-group-item browse-list-item${highlightId === item.id ? ' browse-list-item-highlight' : ''}`}
-                    >
-                      <Row
-                        className="browse-list-row"
-                        {...(isContainer ? { type: 'button', onClick: () => go(item.id) } : {})}
+                    <li key={item.id}>
+                      <Card
+                        className={`hp-card${highlightId === item.id ? ' is-highlight' : ''}${clickable ? ' is-link' : ''}`}
+                        {...(clickable ? { type: 'button', onClick: () => openItem(item) } : {})}
                       >
-                        <span className="browse-list-text">
-                          <strong>{item.name}</strong>
-                          {item.description && (
-                            <span className="text-muted small d-block">{item.description}</span>
+                        <span className="hp-card-media">
+                          {photo ? (
+                            <DriveImage src={photo} alt="" />
+                          ) : (
+                            <IconTile icon={isContainer ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(depth)} size={canShowPhotos ? 'xl' : 'md'} />
                           )}
+                          {photo && isContainer && <span className="hp-card-badge">{item.childCount}</span>}
                         </span>
-                        {photoCount > 0 && (
-                          <span
-                            className="text-muted small flex-shrink-0"
-                            title={`${photoCount} photo${photoCount > 1 ? 's' : ''}`}
-                          >
-                            <i className="fas fa-camera"></i> {photoCount}
+                        <span className="hp-card-body">
+                          <span className="hp-card-title">{item.name}</span>
+                          <span className="hp-card-sub">
+                            {isContainer
+                              ? `${item.childCount} item${item.childCount > 1 ? 's' : ''}`
+                              : item.description || ((item.photos || []).length > 0 ? `${item.photos.length} photo${item.photos.length > 1 ? 's' : ''}` : '')}
                           </span>
-                        )}
-                        {isContainer && (
-                          <>
-                            <span className="badge bg-secondary rounded-pill flex-shrink-0">
-                              {item.childCount}
-                            </span>
-                            <i className="fas fa-chevron-right text-muted flex-shrink-0"></i>
-                          </>
-                        )}
-                      </Row>
+                        </span>
+                        {isContainer && !photo && <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>}
+                      </Card>
                     </li>
                   );
                 })}
               </ul>
-            )
-          ) : (
-            <ContainerCanvas
-              backdrop={backdrop}
-              pins={pins}
-              highlightId={highlightId}
-              onPinClick={openItem}
-              hint="Nothing in here yet"
-            />
-          )}
-        </>
-      )}
-
-      <button className="btn btn-outline-secondary btn-sm mt-3" onClick={onExit}>
-        <i className="fas fa-pen me-1"></i>Switch to Manage
-      </button>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 };

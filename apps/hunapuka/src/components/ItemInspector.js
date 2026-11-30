@@ -1,0 +1,232 @@
+import React, { useEffect, useRef, useState } from 'react';
+import PhotoGallery from './PhotoGallery';
+import PhotoUpload from './PhotoUpload';
+import { Group, IconTile, tintFor } from './ui';
+
+export const pathOf = (item, allItems) => {
+  const out = [];
+  let id = item ? item.locationId : null;
+  while (id != null) {
+    // eslint-disable-next-line no-loop-func
+    const parent = allItems.find(i => i.id === id);
+    if (!parent) break;
+    out.unshift(parent);
+    id = parent.locationId;
+  }
+  return out;
+};
+
+const sellOnStorageLoot = (item) => {
+  const params = new URLSearchParams({
+    title: item.name,
+    description: item.description || '',
+    photos: JSON.stringify(item.photos || []),
+    sourceItemId: item.id,
+  });
+  window.open(`https://storageloot.shop/import?${params.toString()}`, '_blank', 'noopener');
+};
+
+/**
+ * Everything you can see and do with one item. A pane beside the tree on wide
+ * screens, the body of a sheet on phones. `editing` is owned by the caller so
+ * the sheet's bar can carry the Edit / Done button the way iOS does.
+ */
+const ItemInspector = ({
+  item,
+  allItems,
+  editing,
+  onEditingChange,
+  onSelect,
+  updateItem,
+  deleteItem,
+  addItem,
+  onArrange,
+  onPhotoAdded,
+  onPhotoRemoved,
+  onError,
+  showEditButton = false,
+}) => {
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [childName, setChildName] = useState('');
+  const childInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!item) return;
+    setName(item.name);
+    setDescription(item.description || '');
+  }, [item, editing]);
+
+  useEffect(() => {
+    setAdding(false);
+    setChildName('');
+  }, [item && item.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (adding && childInputRef.current) childInputRef.current.focus();
+  }, [adding]);
+
+  if (!item) {
+    return (
+      <div className="hp-inspector-empty">
+        <i className="fas fa-hand-pointer" aria-hidden="true"></i>
+        <p>Select an item to see its photos, contents and actions.</p>
+      </div>
+    );
+  }
+
+  const path = pathOf(item, allItems);
+  const children = allItems
+    .filter(i => i.locationId === item.id)
+    .sort((a, b) => a.order - b.order);
+  const childCounts = new Map();
+  for (const i of allItems) {
+    if (i.locationId != null) childCounts.set(i.locationId, (childCounts.get(i.locationId) || 0) + 1);
+  }
+
+  const save = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    if (trimmed !== item.name || description !== (item.description || '')) {
+      updateItem(item.id, trimmed, description);
+    }
+    onEditingChange(false);
+  };
+
+  const submitChild = (e) => {
+    e.preventDefault();
+    const value = childName.trim();
+    if (!value) return;
+    addItem({ name: value, locationId: item.id, description: '' });
+    setChildName('');
+    // Stay in add mode: putting several things in one box is the common case.
+    if (childInputRef.current) childInputRef.current.focus();
+  };
+
+  return (
+    <div className="hp-inspector">
+      <PhotoGallery item={item} onPhotoRemoved={onPhotoRemoved} onError={onError} />
+
+      <div className="hp-inspector-head">
+        {editing ? (
+          <form className="hp-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+            <div className="hp-group-body">
+              <input
+                className="hp-field"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Name"
+                aria-label="Name"
+                autoFocus
+              />
+              <textarea
+                className="hp-field"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Notes"
+                aria-label="Notes"
+                rows={3}
+              />
+            </div>
+            <div className="hp-form-actions">
+              <button type="button" className="hp-btn" onClick={() => onEditingChange(false)}>Cancel</button>
+              <button type="submit" className="hp-btn is-filled" disabled={!name.trim()}>Save</button>
+            </div>
+          </form>
+        ) : (
+          <>
+            {path.length > 0 && (
+              <nav className="hp-inspector-path" aria-label="Location">
+                {path.map((p, idx) => (
+                  <React.Fragment key={p.id}>
+                    {idx > 0 && <i className="fas fa-chevron-right" aria-hidden="true"></i>}
+                    <button type="button" onClick={() => onSelect(p.id)}>{p.name}</button>
+                  </React.Fragment>
+                ))}
+              </nav>
+            )}
+            <div className="hp-inspector-titlerow">
+              <h2 className="hp-inspector-title">{item.name}</h2>
+              {showEditButton && (
+                <button type="button" className="hp-btn is-plain" onClick={() => onEditingChange(true)}>Edit</button>
+              )}
+            </div>
+            {item.description
+              ? <p className="hp-inspector-desc">{item.description}</p>
+              : <button type="button" className="hp-inspector-addnote" onClick={() => onEditingChange(true)}>Add notes</button>}
+            <div className="hp-inspector-meta">
+              <span>#{item.id}</span>
+              {children.length > 0 && <span>{children.length} inside</span>}
+              {(item.photos || []).length > 0 && <span>{item.photos.length} photo{item.photos.length > 1 ? 's' : ''}</span>}
+            </div>
+          </>
+        )}
+      </div>
+
+      {!editing && (
+        <div className="hp-actions">
+          <button type="button" className="hp-action" onClick={() => setAdding(a => !a)} aria-pressed={adding}>
+            <span className="hp-action-icon"><i className="fas fa-plus" aria-hidden="true"></i></span>
+            <span className="hp-action-label">Add Inside</span>
+          </button>
+          <PhotoUpload item={item} onPhotoAdded={onPhotoAdded} onError={onError} />
+          {children.length > 0 && (
+            <button type="button" className="hp-action" onClick={() => onArrange(item.id)}>
+              <span className="hp-action-icon"><i className="fas fa-table-cells-large" aria-hidden="true"></i></span>
+              <span className="hp-action-label">Arrange</span>
+            </button>
+          )}
+          <button type="button" className="hp-action" onClick={() => sellOnStorageLoot(item)}>
+            <span className="hp-action-icon"><i className="fas fa-tag" aria-hidden="true"></i></span>
+            <span className="hp-action-label">Sell</span>
+          </button>
+        </div>
+      )}
+
+      {(children.length > 0 || adding) && !editing && (
+        <Group header={children.length > 0 ? `Inside ${item.name}` : null}>
+          {adding && (
+            <form className="hp-row hp-row-input" onSubmit={submitChild}>
+              <IconTile icon="fas fa-plus" tint="green" size="sm" />
+              <input
+                ref={childInputRef}
+                className="hp-row-field"
+                value={childName}
+                onChange={(e) => setChildName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setAdding(false); } }}
+                placeholder={`New item in ${item.name}`}
+                aria-label={`New item in ${item.name}`}
+              />
+              <button type="submit" className="hp-btn is-plain" disabled={!childName.trim()}>Add</button>
+            </form>
+          )}
+          {children.map(child => {
+            const count = childCounts.get(child.id) || 0;
+            return (
+              <button key={child.id} type="button" className="hp-row is-link" onClick={() => onSelect(child.id)}>
+                <IconTile icon={count > 0 ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(path.length + 1)} size="sm" />
+                <span className="hp-row-text">
+                  <span className="hp-row-title">{child.name}</span>
+                  {child.description && <span className="hp-row-subtitle">{child.description}</span>}
+                </span>
+                {count > 0 && <span className="hp-row-detail">{count}</span>}
+                <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
+              </button>
+            );
+          })}
+        </Group>
+      )}
+
+      {!editing && (
+        <Group>
+          <button type="button" className="hp-row is-link is-danger" onClick={() => deleteItem(item.id)}>
+            <span className="hp-row-text"><span className="hp-row-title">Delete Item</span></span>
+          </button>
+        </Group>
+      )}
+    </div>
+  );
+};
+
+export default ItemInspector;

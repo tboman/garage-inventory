@@ -7,19 +7,20 @@ const RootDropZone = ({ children, moveItem }) => {
   const [{ isOverRoot }, dropRoot] = useDrop(() => ({
     accept: ItemTypes.ITEM,
     drop: (draggedItem, monitor) => {
-      if (monitor.didDrop()) return;
+      if (monitor.didDrop()) return undefined;
       return { targetId: null };
     },
     collect: (monitor) => ({
-      isOverRoot: monitor.isOver(),
+      isOverRoot: monitor.isOver({ shallow: true }),
     }),
-  }));
+  }), [moveItem]);
 
   return (
     <ul
       ref={dropRoot}
-      className="list-group tree-root"
-      style={{ backgroundColor: isOverRoot ? '#e9ecef' : 'transparent' }}
+      role="tree"
+      aria-label="Inventory"
+      className={`hp-tree${isOverRoot ? ' is-over' : ''}`}
     >
       {children}
     </ul>

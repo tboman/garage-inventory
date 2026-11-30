@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import ContainerCanvas from './ContainerCanvas';
 import DriveImage from './DriveImage';
 import { resolvePlacements } from '../autoLayout';
+import { NavBar, BarButton, BackButton } from './ui';
 
 const DRAG_THRESHOLD_PX = 3;
 
@@ -14,7 +15,7 @@ const clamp01 = (n) => Math.min(1, Math.max(0, n));
  * canvas resets an item to its automatic slot. Tapping a container without
  * dragging descends into it, so the whole tree is walkable from here.
  */
-const PlacementEditor = ({ container, allItems, onPlace, onUnplace, onNavigate, onClose }) => {
+const PlacementEditor = ({ container, allItems, onPlace, onUnplace, onNavigate, onClose, banners }) => {
   const canvasRef = useRef(null);
   // The gesture lives in a ref as well as state: pointerdown and pointerup can
   // land in the same tick (a fast tap, or a synthetic click), and a handler
@@ -126,38 +127,30 @@ const PlacementEditor = ({ container, allItems, onPlace, onUnplace, onNavigate, 
     item.childCount > 0 ? `${item.name} - tap to open, drag to move` : item.name
   );
 
+  const parent = trail.length > 1 ? trail[trail.length - 2] : null;
+
   return (
     <div className="placement-editor">
-      <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-        <button className="btn btn-outline-secondary btn-sm" onClick={onClose}>
-          <i className="fas fa-list me-1"></i>Back to list
-        </button>
-        <nav className="crumbs">
-          <button className="btn btn-link btn-sm p-0" onClick={() => onNavigate(null)} title="Top level">
-            <i className="fas fa-home"></i>
-          </button>
-          {trail.map((item, idx) => (
-            <span key={item.id}>
-              <span className="crumb-sep">/</span>
-              {idx === trail.length - 1 ? (
-                <span className="crumb-current">{item.name}</span>
-              ) : (
-                <button className="btn btn-link btn-sm p-0" onClick={() => onNavigate(item.id)}>
-                  {item.name}
-                </button>
-              )}
-            </span>
-          ))}
-        </nav>
-        <span className="text-muted small ms-auto">
-          {arrangedCount} of {pins.length} arranged
-        </span>
-      </div>
+      <NavBar
+        title={container ? container.name : 'Arrange'}
+        leading={container
+          ? <BackButton label={parent ? parent.name : 'Top Level'} onClick={() => onNavigate(parent ? parent.id : null)} />
+          : null}
+        trailing={<BarButton label="Done" prominent onClick={onClose} />}
+      >
+        <div className="hp-subtle-row">
+          <span>Arranging {container ? <strong>{container.name}</strong> : 'the top level'}</span>
+          <span className="hp-pill">{arrangedCount} of {pins.length} placed</span>
+        </div>
+      </NavBar>
 
+      {banners}
+
+      <div className="hp-canvas-stage">
       {!backdrop && container && (
-        <div className="alert alert-light border py-2 px-3 small mb-2">
-          <i className="fas fa-camera me-2 text-muted"></i>
-          Add a photo to <strong>{container.name}</strong> and it becomes the backdrop here.
+        <div className="hp-callout">
+          <i className="fas fa-camera" aria-hidden="true"></i>
+          <span>Add a photo to <strong>{container.name}</strong> and it becomes the backdrop here.</span>
         </div>
       )}
 
@@ -174,11 +167,12 @@ const PlacementEditor = ({ container, allItems, onPlace, onUnplace, onNavigate, 
         hint="Nothing in here yet"
       />
 
-      <p className="text-muted small mt-2 mb-0">
+      <p className="hp-hint">
         Everything inside starts on the canvas; drag to arrange it. Dashed items
         are sitting in automatic slots. Drag one off the canvas to send it back
         to automatic, or tap anything with a count badge to open it.
       </p>
+      </div>
 
       {drag && drag.moved && (
         <div

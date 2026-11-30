@@ -1,7 +1,12 @@
 import React, { useState, useRef } from 'react';
 import { uploadPhoto, addPhotoToItem } from '../api';
 
-const PhotoUpload = ({ item, onPhotoAdded, onError }) => {
+/**
+ * Two hidden file inputs (camera and library) behind either a single camera
+ * button (`variant="quick"`, for tree rows) or a pair of labelled action
+ * buttons (`variant="actions"`, for the inspector).
+ */
+const PhotoUpload = ({ item, onPhotoAdded, onError, variant = 'actions' }) => {
   const [uploading, setUploading] = useState(false);
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
@@ -24,44 +29,55 @@ const PhotoUpload = ({ item, onPhotoAdded, onError }) => {
     }
   };
 
+  const spinner = <span className="spinner-border spinner-border-sm" role="status" aria-label="Uploading"></span>;
+
+  const inputs = (
+    <>
+      <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleUpload} hidden />
+      <input ref={galleryInputRef} type="file" accept="image/*" onChange={handleUpload} hidden />
+    </>
+  );
+
+  if (variant === 'quick') {
+    return (
+      <>
+        {inputs}
+        <button
+          type="button"
+          className="hp-rowbtn"
+          onClick={(e) => { e.stopPropagation(); cameraInputRef.current?.click(); }}
+          disabled={uploading}
+          title="Take photo"
+          aria-label={`Take photo of ${item.name}`}
+        >
+          {uploading ? spinner : <i className="fas fa-camera" aria-hidden="true"></i>}
+        </button>
+      </>
+    );
+  }
+
   return (
-    <span className="photo-upload-btn">
-      <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        onChange={handleUpload}
-        style={{ display: 'none' }}
-      />
-      <input
-        ref={galleryInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleUpload}
-        style={{ display: 'none' }}
-      />
+    <>
+      {inputs}
       <button
-        className="btn btn-outline-secondary btn-sm"
+        type="button"
+        className="hp-action"
         onClick={() => cameraInputRef.current?.click()}
         disabled={uploading}
-        title="Take photo"
       >
-        {uploading ? (
-          <span className="spinner-border spinner-border-sm" role="status"></span>
-        ) : (
-          <i className="fas fa-camera"></i>
-        )}
+        <span className="hp-action-icon">{uploading ? spinner : <i className="fas fa-camera" aria-hidden="true"></i>}</span>
+        <span className="hp-action-label">Camera</span>
       </button>
       <button
-        className="btn btn-outline-secondary btn-sm ms-1"
+        type="button"
+        className="hp-action"
         onClick={() => galleryInputRef.current?.click()}
         disabled={uploading}
-        title="Choose from gallery"
       >
-        <i className="fas fa-images"></i>
+        <span className="hp-action-icon"><i className="fas fa-images" aria-hidden="true"></i></span>
+        <span className="hp-action-label">Library</span>
       </button>
-    </span>
+    </>
   );
 };
 

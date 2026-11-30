@@ -24,7 +24,7 @@ const PhotoViewer = ({ entries, index, onStep, onClose, onOpenContainer }) => {
     <div className="photo-viewer-wrap">
       <div
         className={`container-canvas photo-viewer${many ? ' photo-viewer-swipeable' : ''}`}
-        style={{ aspectRatio: String(ratio) }}
+        style={{ '--ratio': ratio }}
         {...handlers}
       >
         <div
@@ -51,11 +51,11 @@ const PhotoViewer = ({ entries, index, onStep, onClose, onOpenContainer }) => {
         </div>
 
         <button
-          className="btn btn-light btn-sm photo-viewer-close"
+          className="hp-glassbtn photo-viewer-close"
           onClick={onClose}
           title="Close (Esc)"
         >
-          <i className="fas fa-times"></i>
+          <i className="fas fa-xmark"></i>
         </button>
 
         {many && (
@@ -81,20 +81,20 @@ const PhotoViewer = ({ entries, index, onStep, onClose, onOpenContainer }) => {
       </div>
 
       <div className="photo-viewer-caption">
-        <div style={{ minWidth: 0, flexGrow: 1 }}>
+        <div className="photo-viewer-caption-text">
           <strong>{item.name}</strong>
-          {item.description && <div className="text-muted small">{item.description}</div>}
+          {item.description && <div className="hp-secondary">{item.description}</div>}
         </div>
         {item.childCount > 0 && (
           <button
-            className="btn btn-outline-secondary btn-sm flex-shrink-0"
+            className="hp-btn is-tinted"
             onClick={() => onOpenContainer(item)}
           >
-            Open<i className="fas fa-arrow-right ms-1"></i>
+            Open <i className="fas fa-arrow-right"></i>
           </button>
         )}
         {many && (
-          <span className="text-muted small flex-shrink-0">{index + 1} / {entries.length}</span>
+          <span className="hp-pill">{index + 1} of {entries.length}</span>
         )}
       </div>
     </div>
