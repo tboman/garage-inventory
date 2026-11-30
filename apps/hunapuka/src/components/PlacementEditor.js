@@ -124,7 +124,7 @@ const PlacementEditor = ({ container, allItems, onPlace, onUnplace, onNavigate, 
   };
 
   const titleFor = (item) => (
-    item.childCount > 0 ? `${item.name} - tap to open, drag to move` : item.name
+    item.childCount > 0 ? `${titleOf(item)} - tap to open, drag to move` : titleOf(item)
   );
 
   const parent = trail.length > 1 ? trail[trail.length - 2] : null;
@@ -139,7 +139,7 @@ const PlacementEditor = ({ container, allItems, onPlace, onUnplace, onNavigate, 
         trailing={<BarButton label="Done" prominent onClick={onClose} />}
       >
         <div className="hp-subtle-row">
-          <span>Arranging {container ? <strong>{container.name}</strong> : 'the top level'}</span>
+          <span>Arranging {container ? <strong>{titleOf(container)}</strong> : 'the top level'}</span>
           <span className="hp-pill">{arrangedCount} of {pins.length} placed</span>
         </div>
       </NavBar>
@@ -150,7 +150,7 @@ const PlacementEditor = ({ container, allItems, onPlace, onUnplace, onNavigate, 
       {!backdrop && container && (
         <div className="hp-callout">
           <i className="fas fa-camera" aria-hidden="true"></i>
-          <span>Add a photo to <strong>{container.name}</strong> and it becomes the backdrop here.</span>
+          <span>Add a photo to <strong>{titleOf(container)}</strong> and it becomes the backdrop here.</span>
         </div>
       )}
 

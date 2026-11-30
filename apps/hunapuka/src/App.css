@@ -1851,15 +1851,6 @@ body.hp-body {
 
 /* ---------- Out of date ---------- */
 
-.hp-ood {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--hp-orange) 18%, transparent);
-  color: color-mix(in srgb, var(--hp-orange) 75%, var(--hp-label));
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
 
 /* iOS-style switch */
 .hp-switch {

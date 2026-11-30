@@ -143,7 +143,7 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
       // eslint-disable-next-line no-loop-func
       const parent = items.find(i => i.id === id);
       if (!parent) break;
-      names.unshift(parent.name);
+      names.unshift(titleOf(parent));
       id = parent.locationId;
     }
     return names;
@@ -191,16 +191,16 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
               <React.Fragment key={item.id}>
                 <i className="fas fa-chevron-right hp-pathbar-sep" aria-hidden="true"></i>
                 {idx === trail.length - 1 && viewIndex == null ? (
-                  <span className="is-current" aria-current="page">{item.name}</span>
+                  <span className="is-current" aria-current="page">{titleOf(item)}</span>
                 ) : (
-                  <button type="button" onClick={() => go(item.id)}>{item.name}</button>
+                  <button type="button" onClick={() => go(item.id)}>{titleOf(item)}</button>
                 )}
               </React.Fragment>
             ))}
             {viewIndex != null && strip[viewIndex] && (
               <>
                 <i className="fas fa-chevron-right hp-pathbar-sep" aria-hidden="true"></i>
-                <span className="is-current" aria-current="page">{strip[viewIndex].item.name}</span>
+                <span className="is-current" aria-current="page">{titleOf(strip[viewIndex].item)}</span>
               </>
             )}
           </nav>
@@ -236,7 +236,7 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
                       <IconTile icon={childCounts.get(item.id) ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(path.length)} size="sm" />
                     )}
                     <span className="hp-row-text">
-                      <span className="hp-row-title">{item.name}</span>
+                      <span className="hp-row-title">{titleOf(item)}</span>
                       <span className="hp-row-subtitle">{path.length > 0 ? path.join(' › ') : 'Top level'}</span>
                     </span>
                     <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
@@ -294,7 +294,7 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
                           {photo && isContainer && <span className="hp-card-badge">{item.childCount}</span>}
                         </span>
                         <span className="hp-card-body">
-                          <span className="hp-card-title">{item.name}</span>
+                          <span className="hp-card-title">{titleOf(item)}</span>
                           <span className="hp-card-sub">
                             {isContainer
                               ? `${item.childCount} item${item.childCount > 1 ? 's' : ''}`

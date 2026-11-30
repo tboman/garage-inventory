@@ -10,6 +10,7 @@ import BrowseMode from './components/BrowseMode';
 import ManageView from './components/ManageView';
 import SharingSection from './components/SharingSection';
 import { Sidebar, TabBar } from './components/Shell';
+import { titleOf } from './components/ui';
 import { hasValidGoogleToken, subscribeGoogleToken, getGoogleAccessToken } from './googleToken';
 import { useAuth } from './contexts/AuthContext';
 import useMediaQuery, { WIDE, XWIDE } from './useMediaQuery';
@@ -357,7 +358,7 @@ function App() {
     return items
       .filter(item => item.locationId === null)
       .sort((a, b) => a.order - b.order)
-      .map(item => ({ id: item.id, name: item.name, count: counts.get(item.id) || 0 }));
+      .map(item => ({ id: item.id, name: titleOf(item), count: counts.get(item.id) || 0 }));
   }, [items]);
 
   // The top-level place the browse position sits under, for the sidebar highlight.

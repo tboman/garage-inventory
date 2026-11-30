@@ -142,7 +142,7 @@ const ItemInspector = ({
                 {path.map((p, idx) => (
                   <React.Fragment key={p.id}>
                     {idx > 0 && <i className="fas fa-chevron-right" aria-hidden="true"></i>}
-                    <button type="button" onClick={() => onSelect(p.id)}>{p.name}</button>
+                    <button type="button" onClick={() => onSelect(p.id)}>{titleOf(p)}</button>
                   </React.Fragment>
                 ))}
               </nav>
@@ -186,7 +186,7 @@ const ItemInspector = ({
       )}
 
       {(children.length > 0 || adding) && !editing && (
-        <Group header={children.length > 0 ? `Inside ${item.name}` : null}>
+        <Group header={children.length > 0 ? `Inside ${titleOf(item)}` : null}>
           {adding && (
             <form className="hp-row hp-row-input" onSubmit={submitChild}>
               <IconTile icon="fas fa-plus" tint="green" size="sm" />
@@ -208,7 +208,7 @@ const ItemInspector = ({
               <button key={child.id} type="button" className="hp-row is-link" onClick={() => onSelect(child.id)}>
                 <IconTile icon={count > 0 ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(path.length + 1)} size="sm" />
                 <span className="hp-row-text">
-                  <span className="hp-row-title">{child.name}</span>
+                  <span className="hp-row-title">{titleOf(child)}</span>
                   {child.description && <span className="hp-row-subtitle">{child.description}</span>}
                 </span>
                 {count > 0 && <span className="hp-row-detail">{count}</span>}

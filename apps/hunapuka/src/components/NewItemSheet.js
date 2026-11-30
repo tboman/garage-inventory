@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Sheet, BarButton } from './ui';
+import { Sheet, BarButton, titleOf } from './ui';
 
 const indentedOptions = (items, parentId = null, indent = 0) => {
   const out = [];
@@ -7,7 +7,7 @@ const indentedOptions = (items, parentId = null, indent = 0) => {
     .filter(item => item.locationId === parentId)
     .sort((a, b) => a.order - b.order)
     .forEach(item => {
-      out.push({ id: item.id, name: ' '.repeat(indent) + item.name });
+      out.push({ id: item.id, name: ' '.repeat(indent) + titleOf(item) });
       out.push(...indentedOptions(items, item.id, indent + 1));
     });
   return out;

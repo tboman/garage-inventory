@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconTile, tintFor } from './ui';
+import { IconTile, tintFor, titleOf } from './ui';
 import { pathOf } from './ItemInspector';
 
 const SearchResults = ({ results, allItems, onSelect }) => {
@@ -22,9 +22,9 @@ const SearchResults = ({ results, allItems, onSelect }) => {
           <button key={item.id} type="button" className="hp-row is-link" onClick={() => onSelect(item)}>
             <IconTile icon={hasChildren ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(trail.length)} size="sm" />
             <span className="hp-row-text">
-              <span className="hp-row-title">{item.name}</span>
+              <span className="hp-row-title">{titleOf(item)}</span>
               <span className="hp-row-subtitle">
-                {trail.length > 0 ? trail.map(p => p.name).join(' › ') : 'Top level'}
+                {trail.length > 0 ? trail.map(titleOf).join(' › ') : 'Top level'}
                 {item.description ? ` · ${item.description}` : ''}
               </span>
             </span>

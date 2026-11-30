@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import DriveImage from './DriveImage';
 import useSwipe from '../useSwipe';
+import { titleOf } from './ui';
 
 const DEFAULT_RATIO = 4 / 3;
 
@@ -82,7 +83,7 @@ const PhotoViewer = ({ entries, index, onStep, onClose, onOpenContainer }) => {
 
       <div className="photo-viewer-caption">
         <div className="photo-viewer-caption-text">
-          <strong>{item.name}</strong>
+          <strong>{titleOf(item)}</strong>
           {item.description && <div className="hp-secondary">{item.description}</div>}
         </div>
         {item.childCount > 0 && (

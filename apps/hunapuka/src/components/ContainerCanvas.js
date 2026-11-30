@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import DriveImage from './DriveImage';
+import { titleOf } from './ui';
 
 // Until the backdrop loads we do not know its shape; 4:3 is a neutral guess.
 const DEFAULT_RATIO = 4 / 3;
@@ -60,7 +61,7 @@ const ContainerCanvas = ({
             (item.isAuto ? ' canvas-pin-auto' : '')
           }
           style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }}
-          title={titleFor ? titleFor(item) : item.name}
+          title={titleFor ? titleFor(item) : titleOf(item)}
           onClick={onPinClick ? () => onPinClick(item) : undefined}
           onPointerDown={onPinPointerDown ? (e) => onPinPointerDown(e, item) : undefined}
           onPointerMove={onPinPointerMove}
@@ -75,7 +76,7 @@ const ContainerCanvas = ({
             )}
             {item.childCount > 0 && <span className="canvas-pin-count">{item.childCount}</span>}
           </span>
-          <span className="canvas-pin-label">{item.name}</span>
+          <span className="canvas-pin-label">{titleOf(item)}</span>
         </button>
       ))}
     </div>

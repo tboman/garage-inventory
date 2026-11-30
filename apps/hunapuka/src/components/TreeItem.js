@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useDrag, useDrop } from 'react-dnd';
 import PhotoUpload from './PhotoUpload';
-import { IconTile, tintFor } from './ui';
+import { IconTile, tintFor, titleOf } from './ui';
 
 const ItemTypes = { ITEM: 'item' };
 
@@ -144,11 +144,10 @@ const TreeItem = ({
         )}
         <IconTile icon={hasChildren ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(depth)} size="sm" />
         <span className="hp-row-text">
-          <span className="hp-row-title">{item.name}</span>
+          <span className="hp-row-title">{titleOf(item)}</span>
           {item.description && <span className="hp-row-subtitle">{item.description}</span>}
         </span>
         <span className="hp-tree-trailing">
-          {item.outOfDate && <span className="hp-ood" title="Out of date">OOD</span>}
           {photoCount > 0 && (
             <span className="hp-row-detail" title={`${photoCount} photo${photoCount > 1 ? 's' : ''}`}>
               <i className="fas fa-camera" aria-hidden="true"></i> {photoCount}
