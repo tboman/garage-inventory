@@ -27,5 +27,6 @@ test('tags are trimmed, de-duplicated regardless of case, and lose leading #', (
 test('row subtitle and title carry notes, tags, borrower and the OOD mark', () => {
   expect(subtitleOf(drill)).toBe('Makita 18V · #Tools #power · Lent to Sam');
   expect(subtitleOf({ name: 'Box' })).toBe('');
+  expect(subtitleOf({ name: 'Winter bin photo 2', draft: true })).toBe('Photo item, to sort');
   expect(titleOf({ name: 'Garage', outOfDate: true })).toBe('Garage (OOD)');
 });

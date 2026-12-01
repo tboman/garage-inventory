@@ -7,6 +7,7 @@ import ItemInspector from './ItemInspector';
 import NewItemSheet from './NewItemSheet';
 import MoveSheet from './MoveSheet';
 import LabelSheet from './LabelSheet';
+import SortSheet from './SortSheet';
 import { NavBar, BarButton, SearchField, Sheet, matchesQuery } from './ui';
 
 /**
@@ -24,6 +25,9 @@ const ManageView = ({
   updateItem,
   setOutOfDate,
   setLentTo,
+  addPhotoItems,
+  splitPhoto,
+  canShowPhotos,
   deleteItem,
   addItem,
   placeItem,
@@ -36,7 +40,7 @@ const ManageView = ({
   const [selectedId, setSelectedId] = useState(focusItemId);
   // Opening a label's link (?id=) on a phone shows that item straight away.
   const [sheetOpen, setSheetOpen] = useState(() => !!focusItemId && !inspectorPane && items.some(i => i.id === focusItemId));
-  // A sheet that acts on one item: { kind: 'move' | 'label', id }.
+  // A sheet that acts on one item: { kind: 'move' | 'label' | 'snap' | 'sort', id, startId }.
   const [tool, setTool] = useState(null);
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -99,10 +103,10 @@ const ManageView = ({
 
   // Tool sheets replace the details sheet on phones (two stacked sheets would
   // fight over Escape and the back gesture) and hand back to it when done.
-  const openTool = (kind, id) => {
+  const openTool = (kind, id, startId = null) => {
     setEditing(false);
     if (!inspectorPane) setSheetOpen(false);
-    setTool({ kind, id });
+    setTool({ kind, id, startId });
   };
 
   const closeTool = () => {
@@ -144,6 +148,10 @@ const ManageView = ({
       onMove={(id) => openTool('move', id)}
       onLabel={(id) => openTool('label', id)}
       onTagSearch={(tag) => { closeSheet(); setQuery(`#${tag}`); }}
+      onSnap={(id) => openTool('snap', id)}
+      onSort={(id, startId) => openTool('sort', id, startId)}
+      onSplitPhoto={splitPhoto}
+      canShowPhotos={canShowPhotos}
       onPhotoAdded={onPhotoAdded}
       onPhotoRemoved={onPhotoRemoved}
       onError={onError}
@@ -258,12 +266,37 @@ const ManageView = ({
         onClose={closeTool}
       />
 
+      <SortSheet
+        open={tool?.kind === 'sort' && !!toolItem}
+        items={items}
+        locationId={tool?.id}
+        startId={tool?.startId}
+        canShowPhotos={canShowPhotos}
+        updateItem={updateItem}
+        deleteItem={deleteItem}
+        onClose={closeTool}
+      />
+
+      {/* Snap Inside: photo-first, straight into that item. */}
+      <NewItemSheet
+        open={tool?.kind === 'snap' && !!toolItem}
+        onClose={closeTool}
+        items={items}
+        defaultLocationId={tool?.id}
+        onAdd={async (fields) => { await addItem(fields); closeTool(); }}
+        onAddPhotos={addPhotoItems}
+        photoFirst
+      />
+
+      {/* The + button: photo-first on phones, the way a camera app would be. */}
       <NewItemSheet
         open={creating}
         onClose={() => setCreating(false)}
         items={items}
         defaultLocationId={inspectorPane && selectedItem ? selectedItem.id : null}
         onAdd={handleAdd}
+        onAddPhotos={addPhotoItems}
+        photoFirst={!inspectorPane}
       />
     </>
   );

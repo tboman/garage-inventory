@@ -80,6 +80,7 @@ export const parseTags = (text) => {
 
 // Secondary line for list rows: notes, then tags, then who has it.
 export const subtitleOf = (item) => [
+  item.draft ? 'Photo item, to sort' : null,
   item.description,
   (item.tags || []).length > 0 ? item.tags.map(t => `#${t}`).join(' ') : null,
   item.lentTo ? `Lent to ${item.lentTo}` : null,

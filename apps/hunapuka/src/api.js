@@ -181,6 +181,22 @@ export async function uploadPhoto(file) {
   return { path: viewUrl };
 }
 
+/**
+ * Moves one photo off an item into a new item of its own, in a single write so
+ * the photo is never on both or neither. Unlike removePhotoFromItem, the Drive
+ * file is kept: it now belongs to the new item.
+ */
+export async function movePhotoToNewItem(fromItemId, photoPath, newItem) {
+  const { id: _ignored, ...rest } = newItem;
+  const data = { ...rest, photos: [photoPath], createdAt: Date.now() };
+  const ref = doc(itemsCol());
+  const batch = writeBatch(db);
+  batch.set(ref, data);
+  batch.update(itemDoc(fromItemId), { photos: arrayRemove(photoPath) });
+  await batch.commit();
+  return { id: ref.id, ...data };
+}
+
 export async function addPhotoToItem(itemId, _currentPhotos, photoPath) {
   await updateDoc(itemDoc(itemId), { photos: arrayUnion(photoPath) });
 }

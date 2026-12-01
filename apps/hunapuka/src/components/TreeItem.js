@@ -142,12 +142,13 @@ const TreeItem = ({
         ) : (
           <span className="hp-disclosure is-empty" aria-hidden="true" />
         )}
-        <IconTile icon={hasChildren ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(depth)} size="sm" />
+        <IconTile icon={item.draft ? 'fas fa-camera' : hasChildren ? 'fas fa-box-open' : 'fas fa-cube'} tint={item.draft ? 'teal' : tintFor(depth)} size="sm" />
         <span className="hp-row-text">
           <span className="hp-row-title">{titleOf(item)}</span>
           {subtitleOf(item) && <span className="hp-row-subtitle">{subtitleOf(item)}</span>}
         </span>
         <span className="hp-tree-trailing">
+          {item.draft && <span className="hp-chip is-teal" title="Photo item, not sorted yet">To sort</span>}
           {item.lentTo && <span className="hp-chip is-purple" title={`Lent to ${item.lentTo}`}>Lent</span>}
           {photoCount > 0 && (
             <span className="hp-row-detail" title={`${photoCount} photo${photoCount > 1 ? 's' : ''}`}>

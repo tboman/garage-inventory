@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PhotoGallery from './PhotoGallery';
+import DriveImage from './DriveImage';
 import PhotoUpload from './PhotoUpload';
 import { Group, IconTile, Switch, tintFor, titleOf, parseTags, subtitleOf } from './ui';
 
@@ -46,6 +47,10 @@ const ItemInspector = ({
   onMove,
   onLabel,
   onTagSearch,
+  onSnap,
+  onSort,
+  onSplitPhoto,
+  canShowPhotos = true,
   onPhotoAdded,
   onPhotoRemoved,
   onError,
@@ -100,7 +105,9 @@ const ItemInspector = ({
     const tags = parseTags(tagsText);
     const sameTags = JSON.stringify(tags) === JSON.stringify(item.tags || []);
     if (trimmed !== item.name || description !== (item.description || '') || !sameTags) {
-      updateItem(item.id, { name: trimmed, description, tags });
+      updateItem(item.id, { name: trimmed, description, tags, ...(item.draft ? { draft: false } : {}) });
+    } else if (item.draft) {
+      updateItem(item.id, { draft: false });
     }
     onEditingChange(false);
   };
@@ -115,9 +122,42 @@ const ItemInspector = ({
     if (childInputRef.current) childInputRef.current.focus();
   };
 
+  const unsorted = children.filter(c => c.draft);
+  const ownPhotos = item.photos || [];
+
+  const splitAllButFirst = async () => {
+    const rest = ownPhotos.slice(1);
+    if (!window.confirm(`Make ${rest.length} photo item${rest.length > 1 ? 's' : ''} inside ${item.name}? The first photo stays as its cover.`)) return;
+    for (const path of rest) {
+      // eslint-disable-next-line no-await-in-loop
+      await onSplitPhoto(item.id, path);
+    }
+  };
+
   return (
     <div className="hp-inspector">
-      <PhotoGallery item={item} onPhotoRemoved={onPhotoRemoved} onError={onError} />
+      <PhotoGallery
+        item={item}
+        onPhotoRemoved={onPhotoRemoved}
+        onError={onError}
+        onSplit={(path) => onSplitPhoto(item.id, path)}
+      />
+      {ownPhotos.length > 1 && !item.draft && !editing && (
+        <button type="button" className="hp-inspector-split" onClick={splitAllButFirst}>
+          <i className="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
+          Make photo items from {ownPhotos.length - 1} of these photos
+        </button>
+      )}
+
+      {item.draft && !editing && (
+        <div className="hp-draft-banner">
+          <i className="fas fa-camera" aria-hidden="true"></i>
+          <span className="hp-draft-banner-text">
+            <strong>Photo item.</strong> Give it a name, notes and tags to make it a real item.
+          </span>
+          <button type="button" className="hp-btn is-filled" onClick={() => onEditingChange(true)}>Add Details</button>
+        </div>
+      )}
 
       <div className="hp-inspector-head">
         {editing ? (
@@ -198,6 +238,10 @@ const ItemInspector = ({
             <span className="hp-action-icon"><i className="fas fa-plus" aria-hidden="true"></i></span>
             <span className="hp-action-label">Add Inside</span>
           </button>
+          <button type="button" className="hp-action" onClick={() => onSnap(item.id)}>
+            <span className="hp-action-icon"><i className="fas fa-camera-retro" aria-hidden="true"></i></span>
+            <span className="hp-action-label">Snap Inside</span>
+          </button>
           <PhotoUpload item={item} onPhotoAdded={onPhotoAdded} onError={onError} />
           {children.length > 0 && (
             <button type="button" className="hp-action" onClick={() => onArrange(item.id)}>
@@ -218,6 +262,27 @@ const ItemInspector = ({
             <span className="hp-action-label">Sell</span>
           </button>
         </div>
+      )}
+
+      {unsorted.length > 0 && !editing && (
+        <Group
+          header={`To Sort · ${unsorted.length}`}
+          footer="Photo items show their automatic name wherever the photo cannot load."
+        >
+          <div className="hp-unsorted">
+            {unsorted.map(c => (
+              <button key={c.id} type="button" className="hp-unsorted-tile" onClick={() => onSort(item.id, c.id)} title={c.name}>
+                {canShowPhotos && c.photos && c.photos[0]
+                  ? <DriveImage src={c.photos[0]} alt={c.name} />
+                  : <span className="hp-unsorted-icon"><i className="fas fa-image" aria-hidden="true"></i></span>}
+                <span className="hp-unsorted-name">{c.name}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="hp-row is-link is-centered" onClick={() => onSort(item.id, unsorted[0].id)}>
+            <span className="hp-row-title hp-row-tint">Sort {unsorted.length > 1 ? `All ${unsorted.length}` : 'It'}</span>
+          </button>
+        </Group>
       )}
 
       {(children.length > 0 || adding) && !editing && (

@@ -3,7 +3,7 @@ import { removePhotoFromItem } from '../api';
 import DriveImage from './DriveImage';
 import useSwipe from '../useSwipe';
 
-const PhotoGallery = ({ item, onPhotoRemoved, onError }) => {
+const PhotoGallery = ({ item, onPhotoRemoved, onError, onSplit }) => {
   // Index into `photos` of the enlarged one, or null when the lightbox is shut.
   const [enlarged, setEnlarged] = useState(null);
 
@@ -94,7 +94,19 @@ const PhotoGallery = ({ item, onPhotoRemoved, onError }) => {
                 <i className="fas fa-trash" aria-hidden="true"></i>
               </button>
             ) : <span />}
-            {many && <span className="photo-lightbox-count">{enlarged + 1} of {count}</span>}
+            <span className="photo-lightbox-mid">
+              {many && <span className="photo-lightbox-count">{enlarged + 1} of {count}</span>}
+              {onSplit && !item.draft && (
+                <button
+                  type="button"
+                  className="hp-glasspill"
+                  onClick={() => { const path = photos[enlarged]; setEnlarged(null); onSplit(path); }}
+                  title="Move this photo into a new photo item inside"
+                >
+                  <i className="fas fa-square-plus" aria-hidden="true"></i> Make Item
+                </button>
+              )}
+            </span>
             <button type="button" className="hp-glassbtn" onClick={() => setEnlarged(null)} title="Close (Esc)">
               <i className="fas fa-xmark" aria-hidden="true"></i>
             </button>

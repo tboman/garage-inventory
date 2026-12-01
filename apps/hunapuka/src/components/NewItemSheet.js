@@ -14,29 +14,42 @@ const indentedOptions = (items, parentId = null, indent = 0) => {
 };
 
 /**
- * New item form, opened from the + button. `defaultLocationId` is whatever is
- * selected, so adding into the box you are looking at needs no picking.
+ * Adding things. Two ways, into one chosen place:
+ * - Quick photos: every photo becomes a photo item with an automatic name, to
+ *   be given real details later. The sheet stays open so you can keep going.
+ * - With details: a name, notes and tags typed now.
+ * `photoFirst` leads with the camera (phones, and "Snap Inside"); otherwise the
+ * name field leads and takes focus.
  */
-const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd }) => {
+const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddPhotos, photoFirst = false }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [tagsText, setTagsText] = useState('');
   const [locationId, setLocationId] = useState('');
   const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState(0);
+  const [progress, setProgress] = useState(null); // { done, total } while uploading
   const nameRef = useRef(null);
+  const cameraRef = useRef(null);
+  const libraryRef = useRef(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     setName('');
     setDescription('');
     setTagsText('');
+    setAdded(0);
+    setProgress(null);
     setLocationId(defaultLocationId || '');
+    if (photoFirst) return undefined;
     // Wait for the sheet to mount before focusing, or iOS will not raise the keyboard.
     const t = setTimeout(() => nameRef.current && nameRef.current.focus(), 50);
     return () => clearTimeout(t);
-  }, [open, defaultLocationId]);
+  }, [open, defaultLocationId, photoFirst]);
 
   const options = useMemo(() => (open ? indentedOptions(items) : []), [open, items]);
+  const place = locationId ? items.find(i => i.id === locationId) : null;
+  const uploading = progress !== null;
 
   const submit = async (e) => {
     if (e) e.preventDefault();
@@ -50,48 +63,101 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd }) => {
     }
   };
 
+  const takePhotos = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    const created = await onAddPhotos(files, locationId || null, (done, total) => setProgress({ done, total }));
+    setProgress(null);
+    setAdded(n => n + created.length);
+  };
+
+  const photos = (
+    <>
+      <h2 className="hp-group-header">Quick Photos</h2>
+      <div className="hp-group-body">
+        <div className="hp-snap">
+          <button type="button" className="hp-snap-btn is-primary" onClick={() => cameraRef.current?.click()} disabled={uploading}>
+            <i className="fas fa-camera" aria-hidden="true"></i>
+            <span>{added > 0 ? 'Take Another' : 'Take Photo'}</span>
+          </button>
+          <button type="button" className="hp-snap-btn" onClick={() => libraryRef.current?.click()} disabled={uploading}>
+            <i className="fas fa-images" aria-hidden="true"></i>
+            <span>Choose Photos</span>
+          </button>
+        </div>
+        {(uploading || added > 0) && (
+          <div className="hp-row hp-row-muted" aria-live="polite">
+            {uploading ? (
+              <>
+                <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                <span>Adding photo {Math.min(progress.done + 1, progress.total)} of {progress.total}…</span>
+              </>
+            ) : (
+              <>
+                <i className="fas fa-circle-check hp-snap-done" aria-hidden="true"></i>
+                <span>{added} photo item{added > 1 ? 's' : ''} added to {place ? titleOf(place) : 'the top level'}</span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      <p className="hp-group-footer">
+        Each photo becomes a photo item with a name like “{place ? place.name : 'Photo'} photo 1”. Give them real
+        names, notes and tags later from the place’s details.
+      </p>
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={takePhotos} hidden />
+      <input ref={libraryRef} type="file" accept="image/*" multiple onChange={takePhotos} hidden />
+    </>
+  );
+
+  const details = (
+    <>
+      <h2 className="hp-group-header">{photoFirst ? 'Or Add With Details' : 'Details'}</h2>
+      <div className="hp-group-body">
+        <input
+          ref={nameRef}
+          className="hp-field"
+          placeholder="Name"
+          aria-label="Name"
+          value={name}
+          onChange={e => setName(e.target.value)}
+          enterKeyHint="done"
+        />
+        <textarea
+          className="hp-field"
+          placeholder="Notes"
+          aria-label="Notes"
+          rows={photoFirst ? 2 : 3}
+          value={description}
+          onChange={e => setDescription(e.target.value)}
+        />
+        <input
+          className="hp-field"
+          placeholder="Tags, separated by commas"
+          aria-label="Tags, separated by commas"
+          autoCapitalize="none"
+          value={tagsText}
+          onChange={e => setTagsText(e.target.value)}
+        />
+      </div>
+    </>
+  );
+
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title="New Item"
-      leading={<BarButton label="Cancel" onClick={onClose} />}
+      title={photoFirst ? 'Add Things' : 'New Item'}
+      leading={<BarButton label={added > 0 ? 'Done' : 'Cancel'} onClick={onClose} disabled={uploading} />}
       trailing={<BarButton label="Add" prominent onClick={submit} disabled={!name.trim() || saving} />}
     >
       <form className="hp-form" onSubmit={submit}>
-        <div className="hp-group-body">
-          <input
-            ref={nameRef}
-            className="hp-field"
-            placeholder="Name"
-            aria-label="Name"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            enterKeyHint="done"
-          />
-          <textarea
-            className="hp-field"
-            placeholder="Notes"
-            aria-label="Notes"
-            rows={3}
-            value={description}
-            onChange={e => setDescription(e.target.value)}
-          />
-          <input
-            className="hp-field"
-            placeholder="Tags, separated by commas"
-            aria-label="Tags, separated by commas"
-            autoCapitalize="none"
-            value={tagsText}
-            onChange={e => setTagsText(e.target.value)}
-          />
-        </div>
-
-        <h2 className="hp-group-header">Location</h2>
+        <h2 className="hp-group-header hp-group-header-first">Location</h2>
         <div className="hp-group-body">
           <label className="hp-row hp-row-select">
             <span className="hp-row-title">Inside</span>
-            <select value={locationId} onChange={e => setLocationId(e.target.value)} aria-label="Location">
+            <select value={locationId} onChange={e => setLocationId(e.target.value)} aria-label="Location" disabled={uploading}>
               <option value="">Top level</option>
               {options.map(opt => (
                 <option key={opt.id} value={opt.id}>{opt.name}</option>
@@ -100,7 +166,9 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd }) => {
             <i className="fas fa-chevron-down hp-row-chevron" aria-hidden="true"></i>
           </label>
         </div>
-        <p className="hp-group-footer">New items go to the top of their location. You can drag them anywhere in the outline later.</p>
+
+        {photoFirst ? <>{photos}{details}</> : <>{details}{photos}</>}
+
         {/* Lets Enter submit from the name field. */}
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
       </form>

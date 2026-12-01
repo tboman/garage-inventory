@@ -278,7 +278,7 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
                   return (
                     <li key={item.id}>
                       <Card
-                        className={`hp-card${highlightId === item.id ? ' is-highlight' : ''}${clickable ? ' is-link' : ''}`}
+                        className={`hp-card${highlightId === item.id ? ' is-highlight' : ''}${clickable ? ' is-link' : ''}${item.draft ? ' is-draft' : ''}`}
                         {...(clickable ? { type: 'button', onClick: () => openItem(item) } : {})}
                       >
                         <span className="hp-card-media">
@@ -292,7 +292,9 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
                         <span className="hp-card-body">
                           <span className="hp-card-title">{titleOf(item)}</span>
                           <span className="hp-card-sub">
-                            {item.lentTo
+                            {item.draft
+                              ? 'Photo item'
+                              : item.lentTo
                               ? `Lent to ${item.lentTo}`
                               : isContainer
                               ? `${item.childCount} item${item.childCount > 1 ? 's' : ''}`

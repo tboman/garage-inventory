@@ -3,7 +3,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { fetchItems, fetchItemsFor, fetchSharedWithMe, createItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
+import { fetchItems, fetchItemsFor, fetchSharedWithMe, createItem, uploadPhoto, movePhotoToNewItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
 import ErrorAlert from './components/ErrorAlert';
 import LoginScreen from './components/LoginScreen';
 import BrowseMode from './components/BrowseMode';
@@ -141,7 +141,7 @@ function App() {
     return children.reduce((acc, child) => [...acc, child.id, ...getDescendantIds(child.id, itemsList)], []);
   }, []);
 
-  const addItem = async ({ name, locationId, description, tags = [] }) => {
+  const addItem = async ({ name, locationId, description, tags = [], photos = [], draft = false }) => {
     try {
       // New items go to the top of their location, so the thing you just added
       // is the thing you are looking at. order is only a sort key, so running
@@ -156,8 +156,9 @@ function App() {
         locationId,
         description,
         ...(tags.length > 0 ? { tags } : {}),
+        ...(draft ? { draft: true } : {}),
         order: newOrder,
-        photos: [],
+        photos,
       });
       setItems(prev => [...prev, created]);
       return created;
@@ -167,7 +168,62 @@ function App() {
     }
   };
 
-  // fields: any of name, description, tags.
+  // Photo items: one photo each, an automatic name, and draft: true until
+  // someone gives them real details. The name is what browsing shows when the
+  // photo cannot load (shared inventories, Drive disconnected).
+  const nextPhotoNames = (locationId, count) => {
+    const container = locationId ? items.find(i => i.id === locationId) : null;
+    const base = container ? `${container.name} photo ` : 'Photo ';
+    let n = 0;
+    for (const i of items) {
+      if (i.locationId !== locationId || !i.name.startsWith(base)) continue;
+      const rest = i.name.slice(base.length);
+      if (/^[0-9]+$/.test(rest)) n = Math.max(n, Number(rest));
+    }
+    return Array.from({ length: count }, (_, k) => `${base}${n + k + 1}`);
+  };
+
+  // Uploads each file to Drive and adds it as a photo item, one at a time so
+  // a phone on a weak connection is not asked to send them all at once.
+  const addPhotoItems = async (files, locationId, onProgress) => {
+    const names = nextPhotoNames(locationId, files.length);
+    const created = [];
+    for (let k = 0; k < files.length; k++) {
+      if (onProgress) onProgress(k, files.length);
+      try {
+        const { path } = await uploadPhoto(files[k]);
+        const item = await addItem({ name: names[k], locationId, description: '', photos: [path], draft: true });
+        if (item) created.push(item);
+      } catch (err) {
+        setError(`Failed to add photo: ${err.message}`);
+        break;
+      }
+    }
+    if (onProgress) onProgress(files.length, files.length);
+    return created;
+  };
+
+  // Turns one of an item's photos into a photo item inside it.
+  const splitPhoto = async (fromId, photoPath) => {
+    const [name] = nextPhotoNames(fromId, 1);
+    const siblings = items.filter(i => i.locationId === fromId);
+    const order = siblings.length > 0 ? Math.min(...siblings.map(s => s.order)) - 1 : 0;
+    try {
+      const created = await movePhotoToNewItem(fromId, photoPath, {
+        name, locationId: fromId, description: '', order, draft: true,
+      });
+      setItems(prev => [
+        ...prev.map(i => (i.id === fromId ? { ...i, photos: (i.photos || []).filter(ph => ph !== photoPath) } : i)),
+        created,
+      ]);
+      return created;
+    } catch (err) {
+      setError(`Failed to make an item from that photo: ${err.message}`);
+      return null;
+    }
+  };
+
+  // fields: any of name, description, tags, draft.
   const updateItem = async (id, fields) => {
     const snapshot = items;
     setItems(prev => prev.map(item => (item.id === id ? { ...item, ...fields } : item)));
@@ -464,6 +520,9 @@ function App() {
         updateItem={updateItem}
         setOutOfDate={setOutOfDate}
         setLentTo={setLentTo}
+        addPhotoItems={addPhotoItems}
+        splitPhoto={splitPhoto}
+        canShowPhotos={driveConnected}
         deleteItem={deleteItem}
         addItem={addItem}
         placeItem={placeItem}
