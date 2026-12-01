@@ -50,7 +50,6 @@ const ItemInspector = ({
   onSnap,
   onSort,
   onSplitPhoto,
-  canShowPhotos = true,
   onPhotoAdded,
   onPhotoRemoved,
   onError,
@@ -272,7 +271,7 @@ const ItemInspector = ({
           <div className="hp-unsorted">
             {unsorted.map(c => (
               <button key={c.id} type="button" className="hp-unsorted-tile" onClick={() => onSort(item.id, c.id)} title={c.name}>
-                {canShowPhotos && c.photos && c.photos[0]
+                {c.photos && c.photos[0]
                   ? <DriveImage src={c.photos[0]} alt={c.name} />
                   : <span className="hp-unsorted-icon"><i className="fas fa-image" aria-hidden="true"></i></span>}
                 <span className="hp-unsorted-name">{c.name}</span>

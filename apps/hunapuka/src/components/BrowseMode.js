@@ -22,7 +22,7 @@ const readLayout = () => {
  * viewer that steps through every photo in the location. Nothing in here
  * writes to Firestore.
  */
-const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse', banners }) => {
+const BrowseMode = ({ items, at, onNavigate, canShowPhotos, photosNeedSignIn = false, rootTitle = 'Browse', banners }) => {
   const [query, setQuery] = useState('');
   const [highlightId, setHighlightId] = useState(null);
   // Index into `strip`, or null when the canvas or grid is showing.
@@ -73,6 +73,9 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
   // of grey placeholders helps nobody, so those cases always get the grid.
   const anyPhotosHere = pins.some(p => (p.photos || []).length > 0);
   const canCanvas = canShowPhotos && anyPhotosHere;
+  // Signed out of Google, your own photos still take their place as
+  // placeholders that sign in when tapped. Shared photos never load.
+  const showThumbs = canShowPhotos || photosNeedSignIn;
   const effectiveLayout = canCanvas ? layout : 'grid';
 
   const backdrop = container && container.photos && container.photos.length > 0
@@ -226,7 +229,7 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
                       go(item.locationId, item.id);
                     }}
                   >
-                    {canShowPhotos && item.photos && item.photos.length > 0 ? (
+                    {showThumbs && item.photos && item.photos.length > 0 ? (
                       <span className="hp-thumb"><DriveImage src={item.photos[0]} alt="" /></span>
                     ) : (
                       <IconTile icon={childCounts.get(item.id) ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(path.length)} size="sm" />
@@ -269,10 +272,10 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
                 hint="Nothing in here yet"
               />
             ) : (
-              <ul className={`hp-grid${canShowPhotos ? '' : ' is-compact'}`}>
+              <ul className={`hp-grid${showThumbs ? '' : ' is-compact'}`}>
                 {pins.map(item => {
                   const isContainer = item.childCount > 0;
-                  const photo = canShowPhotos && item.photos && item.photos.length > 0 ? item.photos[0] : null;
+                  const photo = showThumbs && item.photos && item.photos.length > 0 ? item.photos[0] : null;
                   const clickable = isContainer || canShowPhotos;
                   const Card = clickable ? 'button' : 'div';
                   return (
@@ -285,7 +288,7 @@ const BrowseMode = ({ items, at, onNavigate, canShowPhotos, rootTitle = 'Browse'
                           {photo ? (
                             <DriveImage src={photo} alt="" />
                           ) : (
-                            <IconTile icon={isContainer ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(depth)} size={canShowPhotos ? 'xl' : 'md'} />
+                            <IconTile icon={isContainer ? 'fas fa-box-open' : 'fas fa-cube'} tint={tintFor(depth)} size={showThumbs ? 'xl' : 'md'} />
                           )}
                           {photo && isContainer && <span className="hp-card-badge">{item.childCount}</span>}
                         </span>

@@ -504,6 +504,7 @@ function App() {
         at={browseAt}
         onNavigate={navigateBrowse}
         canShowPhotos={!activeOwner && driveConnected}
+        photosNeedSignIn={!activeOwner && !driveConnected}
         rootTitle={activeOwner ? `${ownerFirst}’s Things` : 'Browse'}
         banners={banners}
       />
@@ -522,7 +523,6 @@ function App() {
         setLentTo={setLentTo}
         addPhotoItems={addPhotoItems}
         splitPhoto={splitPhoto}
-        canShowPhotos={driveConnected}
         deleteItem={deleteItem}
         addItem={addItem}
         placeItem={placeItem}

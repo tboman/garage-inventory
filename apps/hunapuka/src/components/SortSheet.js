@@ -8,7 +8,7 @@ import { Sheet, BarButton, titleOf, parseTags } from './ui';
  * and tags, then Save & Next. Skip leaves one for later; Delete removes it and
  * its photo. Works through the unsorted items of one place.
  */
-const SortSheet = ({ open, items, locationId, startId, canShowPhotos, updateItem, deleteItem, onClose }) => {
+const SortSheet = ({ open, items, locationId, startId, updateItem, deleteItem, onClose }) => {
   const [currentId, setCurrentId] = useState(null);
   const [skipped, setSkipped] = useState(() => new Set());
   const [sorted, setSorted] = useState(0);
@@ -108,12 +108,12 @@ const SortSheet = ({ open, items, locationId, startId, canShowPhotos, updateItem
       ) : (
         <form className="hp-sort" onSubmit={save}>
           <div className="hp-sort-photo">
-            {canShowPhotos && current.photos && current.photos[0] ? (
+            {current.photos && current.photos[0] ? (
               <DriveImage src={current.photos[0]} alt={current.name} />
             ) : (
               <div className="hp-sort-nophoto">
                 <i className="fas fa-image" aria-hidden="true"></i>
-                <span>{canShowPhotos ? 'No photo' : 'Reconnect Google Drive to see the photo'}</span>
+                <span>No photo</span>
               </div>
             )}
             <span className="hp-sort-count">{position} of {queue.length}</span>

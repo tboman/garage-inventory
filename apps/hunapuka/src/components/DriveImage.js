@@ -1,13 +1,59 @@
 import React, { useState, useEffect } from 'react';
 import { extractFileIdFromUrl } from '../driveApi';
-import { getCachedGoogleToken, subscribeGoogleToken } from '../googleToken';
+import { getCachedGoogleToken, subscribeGoogleToken, getGoogleAccessToken, clearGoogleToken } from '../googleToken';
 
 const blobCache = new Map();
 
+/**
+ * Stands in for a photo while there is no Google token. Tapping it signs in;
+ * the new token then reloads every photo on screen at once. It sits inside
+ * cards and tiles that open things when clicked, so it keeps the click to
+ * itself.
+ */
+const SignInPlaceholder = ({ className, style }) => {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const signIn = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      // Called straight from the click, so the browser lets the popup open.
+      await getGoogleAccessToken();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      className={`hp-photo-signin${className ? ` ${className}` : ''}`}
+      style={style}
+      role="button"
+      tabIndex={0}
+      onClick={signIn}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') signIn(e); }}
+      title="Sign in with Google to show photos"
+      aria-label="Sign in with Google to show photos"
+    >
+      <i className={busy ? 'fas fa-circle-notch fa-spin' : 'fab fa-google'} aria-hidden="true"></i>
+      <span className="hp-photo-signin-label">
+        {busy ? 'Signing in…' : failed ? 'Try again' : 'Tap to show photo'}
+      </span>
+    </div>
+  );
+};
+
 const DriveImage = ({ src, alt, ...props }) => {
   const [blobUrl, setBlobUrl] = useState(null);
-  const [error, setError] = useState(false);
-  // Bumped whenever the Drive token changes, so reconnecting retries every image.
+  // null while loading or loaded, 'signin' without a usable token, 'error' otherwise.
+  const [problem, setProblem] = useState(null);
+  // Bumped whenever the Drive token changes, so signing in retries every image.
   const [tokenEpoch, setTokenEpoch] = useState(0);
 
   const fileId = src ? extractFileIdFromUrl(src) : null;
@@ -19,20 +65,21 @@ const DriveImage = ({ src, alt, ...props }) => {
 
     if (blobCache.has(fileId)) {
       setBlobUrl(blobCache.get(fileId));
+      setProblem(null);
       return;
     }
 
     // Rendering must never open a sign-in popup: a screen full of photos mounts
     // many of these at once, and a popup with no user gesture behind it is
-    // blocked anyway. Show the placeholder and wait for the reconnect banner.
+    // blocked anyway. Show a placeholder the user can tap instead.
     const token = getCachedGoogleToken();
     if (!token) {
-      setError(true);
+      setProblem('signin');
       return;
     }
 
     let cancelled = false;
-    setError(false);
+    setProblem(null);
 
     (async () => {
       try {
@@ -40,30 +87,48 @@ const DriveImage = ({ src, alt, ...props }) => {
           `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
+        if (res.status === 401) {
+          // Google ended the token early. Dropping it turns every photo into
+          // the sign-in placeholder and the banner back on.
+          clearGoogleToken();
+          return;
+        }
         if (!res.ok) throw new Error(res.status);
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         blobCache.set(fileId, url);
         if (!cancelled) setBlobUrl(url);
       } catch {
-        if (!cancelled) setError(true);
+        if (!cancelled) setProblem('error');
       }
     })();
 
     return () => { cancelled = true; };
   }, [fileId, tokenEpoch]);
 
-  if (error) {
-    return <div {...props} style={{ ...props.style, background: '#eee', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><i className="fas fa-image text-muted"></i></div>;
-  }
-
   // Non-Drive URL (legacy Firebase Storage) — use directly
   if (!fileId) {
     return <img src={src} alt={alt} {...props} />;
   }
 
+  if (problem === 'signin') {
+    return <SignInPlaceholder className={props.className} style={props.style} />;
+  }
+
+  if (problem === 'error') {
+    return (
+      <div className={`hp-photo-missing${props.className ? ` ${props.className}` : ''}`} style={props.style} title="This photo could not be loaded">
+        <i className="fas fa-image" aria-hidden="true"></i>
+      </div>
+    );
+  }
+
   if (!blobUrl) {
-    return <div {...props} style={{ ...props.style, background: '#f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span className="spinner-border spinner-border-sm text-muted" role="status"></span></div>;
+    return (
+      <div className={`hp-photo-missing${props.className ? ` ${props.className}` : ''}`} style={props.style}>
+        <i className="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
+      </div>
+    );
   }
 
   return <img src={blobUrl} alt={alt} {...props} />;

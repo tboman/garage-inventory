@@ -2156,3 +2156,47 @@ label.hp-row { cursor: pointer; }
 }
 
 .hp-sort-spacer { flex: 1; }
+
+/* ---------- Photo placeholders (no Google token) ---------- */
+.hp-photo-signin,
+.hp-photo-missing {
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  background: var(--hp-fill);
+  color: var(--hp-label-3);
+  font-family: var(--hp-font);
+  text-align: center;
+}
+
+.hp-photo-signin {
+  cursor: pointer;
+  color: var(--hp-tint);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 10px, var(--hp-fill-2) 10px 20px),
+    var(--hp-fill);
+}
+
+.hp-photo-signin:hover { background-color: var(--hp-pressed); }
+.hp-photo-signin:focus-visible { outline: 2px solid var(--hp-tint); outline-offset: -2px; }
+.hp-photo-signin > i { font-size: clamp(11px, 22cqmin, 30px); }
+
+.hp-photo-signin-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0 6px;
+}
+
+/* Small tiles and thumbnails show just the G. */
+@container (max-width: 96px) { .hp-photo-signin-label { display: none; } }
+@container (max-height: 60px) { .hp-photo-signin-label { display: none; } }
+
+.photo-lightbox-content .hp-photo-signin,
+.photo-lightbox-content .hp-photo-missing { width: min(80vw, 420px); height: min(60vh, 320px); border-radius: 12px; }

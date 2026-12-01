@@ -27,7 +27,6 @@ const ManageView = ({
   setLentTo,
   addPhotoItems,
   splitPhoto,
-  canShowPhotos,
   deleteItem,
   addItem,
   placeItem,
@@ -151,7 +150,6 @@ const ManageView = ({
       onSnap={(id) => openTool('snap', id)}
       onSort={(id, startId) => openTool('sort', id, startId)}
       onSplitPhoto={splitPhoto}
-      canShowPhotos={canShowPhotos}
       onPhotoAdded={onPhotoAdded}
       onPhotoRemoved={onPhotoRemoved}
       onError={onError}
@@ -271,7 +269,6 @@ const ManageView = ({
         items={items}
         locationId={tool?.id}
         startId={tool?.startId}
-        canShowPhotos={canShowPhotos}
         updateItem={updateItem}
         deleteItem={deleteItem}
         onClose={closeTool}
