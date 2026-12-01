@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import TreeItem from './TreeItem';
 import RootDropZone from './RootDropZone';
 import SearchResults from './SearchResults';
@@ -73,6 +73,26 @@ const ManageView = ({
     setSheetOpen(false);
     setEditing(false);
   }, []);
+
+  // The sheet bar's Save saves and closes the sheet; the form's own Save goes
+  // back to the details. The form is submitted synchronously, so the flag is
+  // only up while that one save runs.
+  const closeAfterSave = useRef(false);
+  const saveAndClose = () => {
+    const form = document.getElementById(ITEM_EDIT_FORM_ID);
+    if (!form) return;
+    closeAfterSave.current = true;
+    try {
+      if (form.requestSubmit) form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    } finally {
+      closeAfterSave.current = false;
+    }
+  };
+  const changeEditing = (next) => {
+    if (!next && closeAfterSave.current) closeSheet();
+    else setEditing(next);
+  };
 
   // A pane needs no sheet; going from wide to narrow should not pop one open.
   useEffect(() => { if (inspectorPane) setSheetOpen(false); }, [inspectorPane]);
@@ -231,7 +251,7 @@ const ManageView = ({
       item={selectedItem}
       allItems={items}
       editing={editing}
-      onEditingChange={setEditing}
+      onEditingChange={changeEditing}
       onSelect={(id) => { setSelectedId(id); setEditing(false); onFocusItem(id); }}
       updateItem={updateItem}
       deleteItem={deleteItem}
@@ -385,7 +405,7 @@ const ManageView = ({
             ? <BarButton label="Cancel" onClick={() => setEditing(false)} />
             : <BarButton label="Edit" onClick={() => setEditing(true)} />}
           trailing={editing
-            ? <BarButton label="Save" prominent type="submit" form={ITEM_EDIT_FORM_ID} />
+            ? <BarButton label="Save" prominent onClick={saveAndClose} />
             : <BarButton label="Done" prominent onClick={closeSheet} />}
           size="lg"
         >

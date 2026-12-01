@@ -139,12 +139,18 @@ test('on a phone, editing an item puts Cancel and Save in the sheet bar', async 
 
   const editSheet = screen.getByRole('dialog', { name: 'Edit Item' });
   expect(within(editSheet).queryByRole('button', { name: 'Done' })).toBeNull();
-  const [barSave, formSave] = within(editSheet).getAllByRole('button', { name: 'Save' });
-  expect(barSave.getAttribute('form')).toBe(formSave.form.id);
-
+  // The bar's Save saves and closes the sheet.
   fireEvent.change(within(editSheet).getByDisplayValue('Hose'), { target: { value: 'Garden hose' } });
-  fireEvent.click(barSave);
-  await waitFor(() => expect(updateItem).toHaveBeenCalledWith('h', { name: 'Garden hose' }));
+  fireEvent.click(within(editSheet).getAllByRole('button', { name: 'Save' })[0]);
+  expect(updateItem).toHaveBeenCalledWith('h', { name: 'Garden hose' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  // The form's own Save goes back to the details, and Cancel does too.
+  fireEvent.click(row('Hose'));
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Details' })).getByRole('button', { name: 'Edit' }));
+  fireEvent.change(within(screen.getByRole('dialog', { name: 'Edit Item' })).getByDisplayValue('Hose'), { target: { value: 'Hose reel' } });
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit Item' })).getAllByRole('button', { name: 'Save' })[1]);
+  expect(updateItem).toHaveBeenLastCalledWith('h', { name: 'Hose reel' });
   expect(screen.getByRole('dialog', { name: 'Details' })).toBeTruthy();
 
   fireEvent.click(within(screen.getByRole('dialog', { name: 'Details' })).getByRole('button', { name: 'Edit' }));
