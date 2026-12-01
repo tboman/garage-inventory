@@ -31,7 +31,7 @@ test('a brand puts its name, icon, manifest and colour on the page', () => {
   applyBrand(BRANDS.uhaul);
   expect(document.title).toBe('Moving Organizer');
   expect(document.documentElement.getAttribute('data-brand')).toBe('uhaul');
-  expect(document.documentElement.style.getPropertyValue('--hp-brand-light')).toBe('#0b7a75');
+  expect(document.documentElement.style.getPropertyValue('--hp-brand-light')).toBe('#d44511');
   expect(document.querySelectorAll('link[rel="icon"]')).toHaveLength(1);
   expect(document.querySelector('link[rel="icon"]').getAttribute('href')).toBe('/brands/uhaul/icon.svg');
   expect(document.querySelector('link[rel="manifest"]').getAttribute('href')).toBe('/brands/uhaul/manifest.json');

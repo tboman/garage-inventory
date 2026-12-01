@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- Stand-in icon for the partner slot: a storage unit door. Replace with licensed artwork. -->
-  <rect width="512" height="512" rx="112" fill="#4f46e5"/>
-  <path d="M112 196 256 124l144 72v196H112Z" fill="#eef0ff"/>
-  <rect x="160" y="228" width="192" height="164" rx="8" fill="#4f46e5"/>
-  <path d="M160 268h192M160 308h192M160 348h192" stroke="#eef0ff" stroke-width="12"/>
+  <rect width="512" height="512" rx="112" fill="#1E754B"/>
+  <path d="M112 196 256 124l144 72v196H112Z" fill="#eef7f2"/>
+  <rect x="160" y="228" width="192" height="164" rx="8" fill="#1E754B"/>
+  <path d="M160 268h192M160 308h192M160 348h192" stroke="#eef7f2" stroke-width="12"/>
 </svg>

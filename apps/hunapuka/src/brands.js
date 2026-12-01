@@ -3,9 +3,11 @@
  * backend; only the name, icons, accent colour and wording change, picked by
  * the address the app is opened on.
  *
- * The `uhaul` and `extraspace` entries are slots for partner brands and use
- * neutral stand-in branding. Put a company's own name, logo and colours here
- * only with its written permission and from the brand files it supplies.
+ * The `uhaul` and `extraspace` entries are partner brands. Their colours are
+ * approved, but are approximations read off each logo until the exact values
+ * from the partners' brand guidelines arrive; names and icons are still
+ * neutral stand-ins. Use a company's name, logo and colours only with its
+ * written permission.
  *
  * To add a brand: add an entry with its hosts, put its icon and manifest in
  * public/brands/<id>/, connect the domain to the `hunapuka` Hosting site, add
@@ -40,7 +42,7 @@ export const BRANDS = {
     icon: '/brands/uhaul/icon.svg',
     touchIcon: '/brands/uhaul/icon.svg',
     manifest: '/brands/uhaul/manifest.json',
-    tint: { light: '#0b7a75', dark: '#2bc4bc' },
+    tint: { light: '#d44511', dark: '#ff5314' }, // orange #FF5314, darkened in light mode so text stays readable
     points: [
       ['fas fa-qrcode', 'Print labels, stick one on each box, scan to say what’s inside'],
       ['fas fa-list-check', 'List a box’s contents in one go, even by voice'],
@@ -56,7 +58,7 @@ export const BRANDS = {
     icon: '/brands/extraspace/icon.svg',
     touchIcon: '/brands/extraspace/icon.svg',
     manifest: '/brands/extraspace/manifest.json',
-    tint: { light: '#4f46e5', dark: '#8b8cf8' },
+    tint: { light: '#1e754b', dark: '#2fae72' }, // green #1E754B, lightened in dark mode so text stays readable
     points: [
       ['fas fa-warehouse', 'Map your unit: shelves, stacks and the boxes on them'],
       ['fas fa-camera', 'Photos stay in your own Google Drive'],
