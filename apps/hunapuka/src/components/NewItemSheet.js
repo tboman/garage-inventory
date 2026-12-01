@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Sheet, BarButton, Switch, IconTile, titleOf, parseTags } from './ui';
+import { Sheet, BarButton, Switch, IconTile, Segmented, titleOf, parseTags, parseItemList } from './ui';
 import { autoNameEnabled, setAutoNameEnabled } from '../photoSuggest';
 
-const indentedOptions = (items, parentId = null, indent = 0) => {
+export const indentedOptions = (items, parentId = null, indent = 0) => {
   const out = [];
   items
     .filter(item => item.locationId === parentId)
@@ -19,10 +19,12 @@ const indentedOptions = (items, parentId = null, indent = 0) => {
  * - Quick photos: every photo becomes a photo item with an automatic name, to
  *   be given real details later. The sheet stays open so you can keep going.
  * - With details: a name, notes and tags typed now.
+ * - A list: many names typed or dictated at once, one item each, when
+ *   `onAddList` is given.
  * `photoFirst` leads with the camera (phones, and "Snap Inside"); otherwise the
  * name field leads and takes focus.
  */
-const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddPhotos, photoFirst = false }) => {
+const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddList, onAddPhotos, photoFirst = false }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [tagsText, setTagsText] = useState('');
@@ -31,7 +33,10 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddPho
   const [added, setAdded] = useState(0);
   const [progress, setProgress] = useState(null); // { done, total } while uploading
   const [autoName, setAutoName] = useState(autoNameEnabled);
+  const [listMode, setListMode] = useState(false);
+  const [listText, setListText] = useState('');
   const nameRef = useRef(null);
+  const listRef = useRef(null);
   const cameraRef = useRef(null);
   const libraryRef = useRef(null);
 
@@ -40,21 +45,48 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddPho
     setName('');
     setDescription('');
     setTagsText('');
+    setListText('');
     setAdded(0);
     setProgress(null);
     setLocationId(defaultLocationId || '');
     if (photoFirst) return undefined;
     // Wait for the sheet to mount before focusing, or iOS will not raise the keyboard.
-    const t = setTimeout(() => nameRef.current && nameRef.current.focus(), 50);
+    const t = setTimeout(() => {
+      const field = listMode && onAddList ? listRef.current : nameRef.current;
+      if (field) field.focus();
+    }, 50);
     return () => clearTimeout(t);
+    // listMode is read only when the sheet opens, not each time it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, defaultLocationId, photoFirst]);
 
   const options = useMemo(() => (open ? indentedOptions(items) : []), [open, items]);
   const place = locationId ? items.find(i => i.id === locationId) : null;
   const uploading = progress !== null;
+  const asList = listMode && !!onAddList;
+  const listNames = asList ? parseItemList(listText) : [];
+  const canAdd = asList ? listNames.length > 0 : !!name.trim();
+
+  const switchMode = (mode) => {
+    setListMode(mode === 'list');
+    setTimeout(() => {
+      const field = mode === 'list' ? listRef.current : nameRef.current;
+      if (field) field.focus();
+    }, 0);
+  };
 
   const submit = async (e) => {
     if (e) e.preventDefault();
+    if (asList) {
+      if (listNames.length === 0 || saving) return;
+      setSaving(true);
+      try {
+        await onAddList(listNames, locationId || null, { tags: parseTags(tagsText) });
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     const trimmed = name.trim();
     if (!trimmed || saving) return;
     setSaving(true);
@@ -124,9 +156,62 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddPho
     </>
   );
 
-  const details = (
+  const modePicker = onAddList && (
+    <div className="hp-newitem-mode">
+      <Segmented
+        label="Add one item or a list"
+        labels="always"
+        block
+        value={asList ? 'list' : 'one'}
+        onChange={switchMode}
+        options={[
+          { value: 'one', label: 'One Item' },
+          { value: 'list', label: 'A List' },
+        ]}
+      />
+    </div>
+  );
+
+  const list = (
+    <>
+      <div className="hp-group-body">
+        <textarea
+          ref={listRef}
+          className="hp-field"
+          placeholder="Winter jackets, gloves, 3 scarves…"
+          aria-label="Items, one per line or separated by commas"
+          rows={photoFirst ? 4 : 6}
+          value={listText}
+          onChange={e => setListText(e.target.value)}
+        />
+        <input
+          className="hp-field"
+          placeholder="Tags for all of them, separated by commas"
+          aria-label="Tags for all of them, separated by commas"
+          autoCapitalize="none"
+          value={tagsText}
+          onChange={e => setTagsText(e.target.value)}
+        />
+      </div>
+      <p className="hp-group-footer">
+        {listNames.length > 0
+          ? `Adds ${listNames.length} item${listNames.length > 1 ? 's' : ''} to ${place ? titleOf(place) : 'the top level'}. `
+          : ''}
+        One per line, or separated by commas. Your keyboard’s microphone works here too.
+      </p>
+    </>
+  );
+
+  const details = asList ? (
+    <>
+      <h2 className="hp-group-header">{photoFirst ? 'Or Type a List' : 'Items'}</h2>
+      {modePicker}
+      {list}
+    </>
+  ) : (
     <>
       <h2 className="hp-group-header">{photoFirst ? 'Or Add With Details' : 'Details'}</h2>
+      {modePicker}
       <div className="hp-group-body">
         <input
           ref={nameRef}
@@ -163,7 +248,14 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddPho
       onClose={onClose}
       title={photoFirst ? 'Add Things' : 'New Item'}
       leading={<BarButton label={added > 0 ? 'Done' : 'Cancel'} onClick={onClose} disabled={uploading} />}
-      trailing={<BarButton label="Add" prominent onClick={submit} disabled={!name.trim() || saving} />}
+      trailing={(
+        <BarButton
+          label={asList && listNames.length > 0 ? `Add ${listNames.length}` : 'Add'}
+          prominent
+          onClick={submit}
+          disabled={!canAdd || saving}
+        />
+      )}
     >
       <form className="hp-form" onSubmit={submit}>
         <h2 className="hp-group-header hp-group-header-first">Location</h2>

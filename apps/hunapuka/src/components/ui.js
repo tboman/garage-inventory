@@ -78,6 +78,21 @@ export const parseTags = (text) => {
   return out.slice(0, 20);
 };
 
+export const MAX_LIST_ITEMS = 100;
+
+// A list of things typed or dictated in one go, one item each. Lines when
+// there is more than one line, otherwise commas, so "Gloves, wool" can stay
+// one item by putting it on its own line. Bullets and numbering are dropped.
+export const parseItemList = (text) => {
+  const raw = String(text || '');
+  const parts = raw.trim().includes('\n') ? raw.split(/\r?\n/) : raw.split(/[,;]/);
+  return parts
+    .map(p => p.trim().replace(/^([-*•·–]|\d+[.)])\s+/, '').replace(/\.$/, '').trim().slice(0, 100))
+    .filter(Boolean)
+    .map(p => p[0].toUpperCase() + p.slice(1))
+    .slice(0, MAX_LIST_ITEMS);
+};
+
 // Secondary line for list rows: notes, then tags, then who has it.
 export const subtitleOf = (item) => [
   item.draft ? 'Photo item, to sort' : null,

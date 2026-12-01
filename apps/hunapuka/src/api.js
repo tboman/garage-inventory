@@ -142,6 +142,20 @@ export async function createItem(newItem) {
   return { id: docRef.id, ...data };
 }
 
+// Several items in one write, so a list either all lands or none of it does.
+export async function createItems(newItems) {
+  const batch = writeBatch(db);
+  const createdAt = Date.now();
+  const created = newItems.map(({ id: _ignored, ...rest }) => {
+    const ref = doc(itemsCol());
+    const data = { ...rest, createdAt };
+    batch.set(ref, data);
+    return { id: ref.id, ...data };
+  });
+  await batch.commit();
+  return created;
+}
+
 export async function updateItem(id, fields) {
   await updateDoc(itemDoc(id), fields);
 }

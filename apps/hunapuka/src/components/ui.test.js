@@ -1,4 +1,4 @@
-import { matchesQuery, parseTags, subtitleOf, titleOf } from './ui';
+import { matchesQuery, parseItemList, parseTags, subtitleOf, titleOf } from './ui';
 
 const drill = { id: 'a1', name: 'Cordless drill', description: 'Makita 18V', tags: ['Tools', 'power'], lentTo: 'Sam' };
 
@@ -29,4 +29,13 @@ test('row subtitle and title carry notes, tags, borrower and the OOD mark', () =
   expect(subtitleOf({ name: 'Box' })).toBe('');
   expect(subtitleOf({ name: 'Winter bin photo 2', draft: true })).toBe('Photo item, to sort');
   expect(titleOf({ name: 'Garage', outOfDate: true })).toBe('Garage (OOD)');
+});
+
+test('a typed or dictated list becomes one item per line, or per comma on one line', () => {
+  expect(parseItemList('winter jackets, gloves, 3 scarves, ski goggles.'))
+    .toEqual(['Winter jackets', 'Gloves', '3 scarves', 'Ski goggles']);
+  expect(parseItemList('- Gloves, wool\n• Hat\n\n2. Extension cord\n'))
+    .toEqual(['Gloves, wool', 'Hat', 'Extension cord']);
+  expect(parseItemList('  ,  ')).toEqual([]);
+  expect(parseItemList(Array(150).fill('x').join(','))).toHaveLength(100);
 });

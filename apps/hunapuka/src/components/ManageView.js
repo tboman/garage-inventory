@@ -8,6 +8,8 @@ import NewItemSheet from './NewItemSheet';
 import MoveSheet from './MoveSheet';
 import LabelSheet from './LabelSheet';
 import SortSheet from './SortSheet';
+import BlankLabelsSheet from './BlankLabelsSheet';
+import LinkLabelSheet from './LinkLabelSheet';
 import { NavBar, BarButton, SearchField, Sheet, matchesQuery } from './ui';
 
 /**
@@ -29,6 +31,9 @@ const ManageView = ({
   splitPhoto,
   deleteItem,
   addItem,
+  addItems,
+  pendingLabel,
+  onLabelDone,
   placeItem,
   unplaceItem,
   onPhotoAdded,
@@ -43,6 +48,7 @@ const ManageView = ({
   const [tool, setTool] = useState(null);
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [printingBlanks, setPrintingBlanks] = useState(false);
   // null when not arranging; { id } where id is a container id or null for root.
   const [arranging, setArranging] = useState(null);
 
@@ -121,14 +127,43 @@ const ManageView = ({
     select(item.id);
   };
 
+  const show = (id) => {
+    onFocusItem(id);
+    setSelectedId(id);
+    setEditing(false);
+    if (!inspectorPane) setSheetOpen(true);
+  };
+
   const handleAdd = async (fields) => {
     const created = await addItem(fields);
     setCreating(false);
-    if (created) {
-      onFocusItem(created.id);
-      setSelectedId(created.id);
-      if (!inspectorPane) setSheetOpen(true);
-    }
+    if (created) show(created.id);
+  };
+
+  // A list lands in one place, so show that place with the new things in it.
+  const handleAddList = async (names, locationId, options) => {
+    const created = await addItems(names, locationId, options);
+    if (created.length === 0) return;
+    setCreating(false);
+    show(locationId || created[0].id);
+  };
+
+  // A scanned blank label, stuck on a new box (with what is in it) ...
+  const createForLabel = async ({ name, locationId, contents }) => {
+    const box = await addItem({ name, locationId, description: '', labelCodes: [pendingLabel] });
+    if (!box) return;
+    if (contents.length > 0) await addItems(contents, box.id);
+    onLabelDone();
+    show(box.id);
+  };
+
+  // ... or on something already here.
+  const linkLabel = async (id) => {
+    const target = items.find(i => i.id === id);
+    if (!target) return;
+    await updateItem(id, { labelCodes: [...(target.labelCodes || []), pendingLabel] });
+    onLabelDone();
+    show(id);
   };
 
   const inspector = (
@@ -177,6 +212,11 @@ const ManageView = ({
         title="Inventory"
         trailing={
           <>
+            <BarButton
+              icon="fas fa-qrcode"
+              title="Print blank labels"
+              onClick={() => setPrintingBlanks(true)}
+            />
             <BarButton
               icon="fas fa-table-cells-large"
               title="Arrange the top level on a canvas"
@@ -262,6 +302,21 @@ const ManageView = ({
         item={toolItem}
         items={items}
         onClose={closeTool}
+        onRemoveLabel={(code) => toolItem && updateItem(toolItem.id, {
+          labelCodes: (toolItem.labelCodes || []).filter(c => c !== code),
+        })}
+        onPrintBlanks={() => { setTool(null); setPrintingBlanks(true); }}
+      />
+
+      <BlankLabelsSheet open={printingBlanks} onClose={() => setPrintingBlanks(false)} />
+
+      <LinkLabelSheet
+        open={!!pendingLabel}
+        code={pendingLabel}
+        items={items}
+        onCreate={createForLabel}
+        onLink={linkLabel}
+        onClose={onLabelDone}
       />
 
       <SortSheet
@@ -281,6 +336,10 @@ const ManageView = ({
         items={items}
         defaultLocationId={tool?.id}
         onAdd={async (fields) => { await addItem(fields); closeTool(); }}
+        onAddList={async (names, locationId, options) => {
+          const created = await addItems(names, locationId, options);
+          if (created.length > 0) closeTool();
+        }}
         onAddPhotos={addPhotoItems}
         photoFirst
       />
@@ -292,6 +351,7 @@ const ManageView = ({
         items={items}
         defaultLocationId={inspectorPane && selectedItem ? selectedItem.id : null}
         onAdd={handleAdd}
+        onAddList={handleAddList}
         onAddPhotos={addPhotoItems}
         photoFirst={!inspectorPane}
       />

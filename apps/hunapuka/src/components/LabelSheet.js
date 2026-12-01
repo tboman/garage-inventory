@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Sheet, BarButton } from './ui';
 import { pathOf } from './ItemInspector';
+import { formatLabelCode } from '../labelCodes';
 
 // The link a label points at. Opening it signs you in if needed and selects
 // the item, so scanning a box with the phone camera shows what is in it.
@@ -11,7 +12,7 @@ export const itemLink = (item) => `${window.location.origin}/?id=${encodeURIComp
  * A printable QR label for a box or shelf. Only the label itself prints; the
  * print stylesheet hides everything else on the page.
  */
-const LabelSheet = ({ open, item, items, onClose }) => {
+const LabelSheet = ({ open, item, items, onClose, onRemoveLabel, onPrintBlanks }) => {
   const [svg, setSvg] = useState('');
   const [copied, setCopied] = useState(false);
   const link = item ? itemLink(item) : '';
@@ -30,6 +31,7 @@ const LabelSheet = ({ open, item, items, onClose }) => {
 
   const path = pathOf(item, items);
   const contents = items.filter(i => i.locationId === item.id).length;
+  const stuckOn = item.labelCodes || [];
 
   const copy = async () => {
     try {
@@ -88,6 +90,41 @@ const LabelSheet = ({ open, item, items, onClose }) => {
           HunaPuka once you are signed in. The code holds only a link, never the contents.
         </p>
       </div>
+
+      {stuckOn.length > 0 && (
+        <div className="hp-group">
+          <h2 className="hp-group-header">Blank Labels on It</h2>
+          <div className="hp-group-body">
+            {stuckOn.map(code => (
+              <div key={code} className="hp-row">
+                <i className="fas fa-qrcode hp-row-icon" aria-hidden="true"></i>
+                <span className="hp-row-text"><span className="hp-row-title hp-mono">{formatLabelCode(code)}</span></span>
+                <button type="button" className="hp-btn is-plain is-danger" onClick={() => onRemoveLabel(code)}>
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="hp-group-footer">
+            Removing one frees it: scanning it next asks what it’s on. Deleting this item frees them all.
+          </p>
+        </div>
+      )}
+
+      {onPrintBlanks && (
+        <div className="hp-group">
+          <div className="hp-group-body">
+            <button type="button" className="hp-row is-link" onClick={onPrintBlanks}>
+              <i className="fas fa-table-cells hp-row-icon" aria-hidden="true"></i>
+              <span className="hp-row-text">
+                <span className="hp-row-title">Print Blank Labels</span>
+                <span className="hp-row-subtitle">Sheets to stick on boxes now and name later</span>
+              </span>
+              <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      )}
     </Sheet>
   );
 };

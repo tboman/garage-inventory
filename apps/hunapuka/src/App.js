@@ -3,7 +3,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { fetchItems, fetchItemsFor, fetchSharedWithMe, createItem, uploadPhoto, movePhotoToNewItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
+import { fetchItems, fetchItemsFor, fetchSharedWithMe, createItem, createItems, uploadPhoto, movePhotoToNewItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
 import ErrorAlert from './components/ErrorAlert';
 import LoginScreen from './components/LoginScreen';
 import BrowseMode from './components/BrowseMode';
@@ -15,6 +15,7 @@ import { hasValidGoogleToken, subscribeGoogleToken, getGoogleAccessToken } from 
 import { autoNameEnabled, suggestFromPhoto } from './photoSuggest';
 import { getPhotoBlob } from './components/DriveImage';
 import { useAuth } from './contexts/AuthContext';
+import { readLabelParam, clearLabelParam, itemWithLabel } from './labelCodes';
 import useMediaQuery, { WIDE, XWIDE } from './useMediaQuery';
 import useTheme from './useTheme';
 
@@ -32,6 +33,7 @@ function readView() {
 function writeView(view, at, { replace = false } = {}) {
   const params = new URLSearchParams(window.location.search);
   params.delete('id');
+  params.delete('label');
   if (view === 'browse') {
     params.set('view', 'browse');
     if (at) params.set('at', at);
@@ -85,6 +87,9 @@ function App() {
   const [sharedWithMe, setSharedWithMe] = useState([]);
   const [loadingShared, setLoadingShared] = useState(true);
   const [driveConnected, setDriveConnected] = useState(() => hasValidGoogleToken());
+  // A blank label that was scanned but is not on anything yet; ManageView asks
+  // which box it is on.
+  const [pendingLabel, setPendingLabel] = useState(null);
   const [reconnecting, setReconnecting] = useState(false);
 
   useEffect(() => {
@@ -95,7 +100,19 @@ function App() {
     }
     setLoading(true);
     (activeOwner ? fetchItemsFor(activeOwner.uid) : fetchItems())
-      .then(data => setItems(data))
+      .then(data => {
+        setItems(data);
+        // Opened by scanning a blank label: show what it is stuck on, or ask.
+        const code = activeOwner ? null : readLabelParam();
+        if (!code) return;
+        const onItem = itemWithLabel(data, code);
+        if (onItem) {
+          setFocusItemId(onItem.id);
+          clearLabelParam();
+        } else {
+          setPendingLabel(code);
+        }
+      })
       .catch(err => setError(`Failed to load items: ${err.message}`))
       .finally(() => setLoading(false));
   }, [user, activeOwner]);
@@ -151,7 +168,7 @@ function App() {
     return children.reduce((acc, child) => [...acc, child.id, ...getDescendantIds(child.id, itemsList)], []);
   }, []);
 
-  const addItem = async ({ name, locationId, description, tags = [], photos = [], draft = false }) => {
+  const addItem = async ({ name, locationId, description, tags = [], photos = [], draft = false, labelCodes = [] }) => {
     try {
       // New items go to the top of their location, so the thing you just added
       // is the thing you are looking at. order is only a sort key, so running
@@ -167,6 +184,7 @@ function App() {
         description,
         ...(tags.length > 0 ? { tags } : {}),
         ...(draft ? { draft: true } : {}),
+        ...(labelCodes.length > 0 ? { labelCodes } : {}),
         order: newOrder,
         photos,
       });
@@ -196,6 +214,33 @@ function App() {
   // The latest items, for work that finishes after the render that started it.
   const itemsRef = useRef(items);
   itemsRef.current = items;
+
+  // A typed or dictated list, one item per name, at the top of the place in
+  // the order given. One write, so the list lands whole or not at all.
+  const addItems = async (names, locationId, { tags = [] } = {}) => {
+    try {
+      const siblings = itemsRef.current.filter(i => i.locationId === locationId);
+      const top = siblings.length > 0 ? Math.min(...siblings.map(s => s.order)) : 0;
+      const created = await createItems(names.map((name, k) => ({
+        name,
+        locationId,
+        description: '',
+        ...(tags.length > 0 ? { tags } : {}),
+        order: top - names.length + k,
+        photos: [],
+      })));
+      setItems(prev => [...prev, ...created]);
+      return created;
+    } catch (err) {
+      setError(`Failed to add items: ${err.message}`);
+      return [];
+    }
+  };
+
+  const finishLabel = useCallback(() => {
+    setPendingLabel(null);
+    clearLabelParam();
+  }, []);
 
   // Gives a new photo item the name, notes and tags Cloud Vision suggests,
   // unless it has been renamed or sorted meanwhile. It stays a photo item, so
@@ -568,6 +613,9 @@ function App() {
         splitPhoto={splitPhoto}
         deleteItem={deleteItem}
         addItem={addItem}
+        addItems={addItems}
+        pendingLabel={pendingLabel}
+        onLabelDone={finishLabel}
         placeItem={placeItem}
         unplaceItem={unplaceItem}
         onPhotoAdded={handlePhotoAdded}

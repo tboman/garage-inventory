@@ -2207,3 +2207,90 @@ label.hp-row { cursor: pointer; }
 
 .photo-lightbox-content .hp-photo-signin,
 .photo-lightbox-content .hp-photo-missing { width: min(80vw, 420px); height: min(60vh, 320px); border-radius: 12px; }
+
+/* ---------- Blank labels and lists ---------- */
+
+.hp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.04em; }
+
+.hp-newitem-mode { margin: 0 0 10px; }
+
+.hp-linklabel-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 4px var(--hp-gutter) 16px;
+}
+.hp-linklabel-intro p { margin: 2px 0 0; color: var(--hp-label-2); font-size: 15px; line-height: 1.35; }
+.hp-linklabel-intro strong { color: var(--hp-label); }
+.hp-linklabel-mode { margin: 0 var(--hp-gutter) 16px; }
+
+/* A sheet of paper scaled to the width it has; its insides are sized in cqw. */
+.hp-blank-preview {
+  container-type: inline-size;
+  width: min(calc(100% - 2 * var(--hp-gutter)), 520px);
+  margin: 0 auto 8px;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
+}
+
+.hp-blank-page {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+}
+
+.hp-blank-slot { position: absolute; }
+
+.hp-blank-label {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.hp-blank-label.has-cut-lines { outline: 1px dashed #999; outline-offset: -1px; }
+
+.hp-blank-qr { flex-shrink: 0; }
+.hp-blank-qr svg { display: block; width: 100%; height: 100%; }
+
+.hp-blank-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  align-self: stretch;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.15;
+}
+.hp-blank-brand { color: #666; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.hp-blank-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.hp-blank-hint { color: #555; }
+.hp-blank-lines { display: flex; flex-direction: column; margin: 2% 0; }
+.hp-blank-lines span { border-bottom: 1px solid #bbb; }
+
+/* Only the open blank-labels sheet's pages print, on their own Letter pages. */
+.hp-blank-print { display: none; }
+
+@page blank-labels {
+  size: letter;
+  margin: 0;
+}
+
+@media print {
+  body.hp-printing-blank > *:not(.hp-blank-print) { display: none !important; }
+  body.hp-printing-blank .hp-blank-print { display: block; }
+  body.hp-printing-blank .hp-blank-print,
+  body.hp-printing-blank .hp-blank-print * { visibility: visible !important; }
+  .hp-blank-print .hp-blank-page {
+    page: blank-labels;
+    break-after: page;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .hp-blank-print .hp-blank-page:last-child { break-after: auto; }
+}
