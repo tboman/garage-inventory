@@ -28,5 +28,15 @@ service firebase.storage {
       allow read: if true;
       allow write: if member();
     }
+
+    // Hunapuka profile pictures: only their owner writes them. Others see one
+    // through its download URL, which carries its own token.
+    match /avatars/{uid}/{file} {
+      allow read: if member() && request.auth.uid == uid;
+      allow create, update: if member() && request.auth.uid == uid
+        && request.resource.size < 1024 * 1024
+        && request.resource.contentType.matches("image/.*");
+      allow delete: if member() && request.auth.uid == uid;
+    }
   }
 }

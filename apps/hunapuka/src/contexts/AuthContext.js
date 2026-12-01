@@ -14,6 +14,10 @@ export function AuthProvider({ children }) {
   const [authLoading, setAuthLoading] = useState(true);
   // Why a sign-in that went by redirect (phones) failed, shown once back.
   const [signInError, setSignInError] = useState(null);
+  // Changing the name or picture edits the same user object, which React cannot
+  // see, so this counts changes to make everything that shows them update.
+  const [profileVersion, setProfileVersion] = useState(0);
+  const refreshProfile = useCallback(() => setProfileVersion(v => v + 1), []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -48,7 +52,9 @@ export function AuthProvider({ children }) {
     return signOut(auth);
   };
 
-  const value = { user, authLoading, signInWithGoogle, signInError, clearSignInError, logOut };
+  const value = {
+    user, authLoading, signInWithGoogle, signInError, clearSignInError, logOut, profileVersion, refreshProfile,
+  };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

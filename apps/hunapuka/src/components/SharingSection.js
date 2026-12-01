@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ensureShareIndex, addShare, removeShare } from '../api';
-import { NavBar, Group, Avatar, IconTile } from './ui';
+import { NavBar, Group, Avatar } from './ui';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Rules read this whole list on every access check, so keep it small.
@@ -8,7 +8,6 @@ const MAX_SHARES = 50;
 
 const SharingSection = ({
   user, onError, onViewShared, activeOwnerUid, sharedWithMe, loadingShared, banners,
-  onExportCsv, onInsuranceList,
 }) => {
   const [emails, setEmails] = useState([]);
   const [loadingMine, setLoadingMine] = useState(true);
@@ -85,7 +84,7 @@ const SharingSection = ({
         <div className="hp-settings-col">
           <Group footer="This is the address other people add to share their inventory with you.">
             <div className="hp-row hp-row-profile">
-              <Avatar name={user.displayName || user.email} size="lg" />
+              <Avatar name={user.displayName || user.email} src={user.photoURL} size="lg" />
               <span className="hp-row-text">
                 <span className="hp-row-title">{user.displayName || 'Signed in'}</span>
                 <span className="hp-row-subtitle">{user.email}</span>
@@ -124,27 +123,6 @@ const SharingSection = ({
               })
             )}
           </Group>
-
-          {onExportCsv && onInsuranceList && (
-            <Group
-              header="Your Data"
-              footer="The spreadsheet has every item with its place, details, tags and notes. The insurance list prints things with a value, with photos and a total."
-            >
-              <button type="button" className="hp-row is-link" onClick={onInsuranceList}>
-                <IconTile icon="fas fa-file-shield" tint="blue" size="sm" />
-                <span className="hp-row-text"><span className="hp-row-title">Insurance List</span></span>
-                <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
-              </button>
-              <button type="button" className="hp-row is-link" onClick={onExportCsv}>
-                <IconTile icon="fas fa-file-csv" tint="green" size="sm" />
-                <span className="hp-row-text">
-                  <span className="hp-row-title">Export Spreadsheet</span>
-                  <span className="hp-row-subtitle">CSV, opens in Excel, Numbers or Google Sheets</span>
-                </span>
-                <i className="fas fa-arrow-down hp-row-chevron" aria-hidden="true"></i>
-              </button>
-            </Group>
-          )}
         </div>
 
         <div className="hp-settings-col">

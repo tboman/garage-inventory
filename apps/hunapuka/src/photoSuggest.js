@@ -18,7 +18,7 @@ export const setAutoNameEnabled = (on) => {
   try { localStorage.setItem(SETTING_KEY, on ? 'on' : 'off'); } catch { /* private mode */ }
 };
 
-const loadBitmap = async (blob) => {
+export const loadBitmap = async (blob) => {
   if (typeof createImageBitmap === 'function') {
     try { return await createImageBitmap(blob); } catch { /* fall back to <img> */ }
   }

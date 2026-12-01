@@ -61,7 +61,7 @@ const Spinner = ({ label }) => (
 );
 
 function App() {
-  const { user, authLoading, logOut, signInError, clearSignInError } = useAuth();
+  const { user, authLoading, logOut, signInError, clearSignInError, refreshProfile } = useAuth();
   const isWide = useMediaQuery(WIDE);
   const isXWide = useMediaQuery(XWIDE);
   const { preference: themePreference, setPreference: setThemePreference, theme } = useTheme();
@@ -658,8 +658,6 @@ function App() {
         sharedWithMe={sharedWithMe}
         loadingShared={loadingShared}
         banners={banners}
-        onExportCsv={activeOwner || loading ? null : () => downloadCsv(items)}
-        onInsuranceList={activeOwner || loading ? null : () => setReportOpen(true)}
       />
     );
   } else if (viewMode === 'settings') {
@@ -668,9 +666,12 @@ function App() {
         user={user}
         onError={handleError}
         onSignOut={logOut}
+        onProfileChanged={refreshProfile}
         themePreference={themePreference}
         onThemeChange={setThemePreference}
         banners={banners}
+        onExportCsv={activeOwner || loading ? null : () => downloadCsv(items)}
+        onInsuranceList={activeOwner || loading ? null : () => setReportOpen(true)}
       />
     );
   } else if (loading) {

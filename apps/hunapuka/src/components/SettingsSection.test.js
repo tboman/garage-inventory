@@ -4,11 +4,20 @@ import SettingsSection from './SettingsSection';
 import SharingSection from './SharingSection';
 import { fetchConnectedAgents } from '../poppyApi';
 import { ensureShareIndex } from '../api';
+import { fireEvent, waitFor } from '@testing-library/react';
+import { saveDisplayName } from '../profileApi';
 
 jest.mock('../poppyApi', () => ({
   fetchConnectedAgents: jest.fn(() => Promise.resolve([])),
   disconnectAgent: jest.fn(),
 }));
+jest.mock('../profileApi', () => ({
+  ...jest.requireActual('../profileApi'),
+  saveDisplayName: jest.fn(),
+  uploadAvatar: jest.fn(),
+  removeAvatar: jest.fn(),
+}));
+jest.mock('../firebase', () => ({ auth: {}, db: {}, storage: {}, functions: {} }));
 jest.mock('../api', () => ({
   ensureShareIndex: jest.fn(() => Promise.resolve([])),
   addShare: jest.fn(),
@@ -23,8 +32,10 @@ beforeEach(() => {
 
 const user = { displayName: 'Sam', email: 'sam@example.com' };
 
-test('Settings holds appearance, connected agents and sign out', async () => {
-  render(<SettingsSection user={user} onError={() => {}} onSignOut={() => {}} themePreference="system" onThemeChange={() => {}} />);
+test('Settings holds your data, appearance, connected agents and sign out', async () => {
+  render(<SettingsSection user={user} onError={() => {}} onSignOut={() => {}} themePreference="system" onThemeChange={() => {}} onExportCsv={() => {}} onInsuranceList={() => {}} />);
+  expect(screen.getByRole('button', { name: /Insurance List/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Export Spreadsheet/ })).toBeTruthy();
   expect(screen.getAllByText('Settings').length).toBeGreaterThan(0);
   expect(screen.getByText('Appearance')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Sign Out' })).toBeTruthy();
@@ -37,4 +48,31 @@ test('Sharing no longer has them', async () => {
   expect(screen.queryByRole('button', { name: 'Sign Out' })).toBeNull();
   expect(screen.queryByText('Connected AI Agents')).toBeNull();
   expect(screen.queryByText('Appearance')).toBeNull();
+  expect(screen.queryByText('Your Data')).toBeNull();
+});
+
+test('the profile shows your name and email and saves a new name', async () => {
+  saveDisplayName.mockImplementation(async n => n.trim());
+  const onChanged = jest.fn();
+  render(<SettingsSection user={user} onError={() => {}} onSignOut={() => {}} onProfileChanged={onChanged} themePreference="system" onThemeChange={() => {}} />);
+  expect(screen.getByText('sam@example.com')).toBeTruthy();
+  const field = screen.getByLabelText('Name');
+  expect(field.value).toBe('Sam');
+  const save = screen.getByRole('button', { name: 'Save' });
+  expect(save.disabled).toBe(true);
+  fireEvent.change(field, { target: { value: ' Sam Lee ' } });
+  fireEvent.click(save);
+  await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  expect(saveDisplayName).toHaveBeenCalledWith(' Sam Lee ');
+  expect(screen.getByRole('button', { name: 'Add Picture' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Remove Picture' })).toBeNull();
+  await screen.findByText('No agents are connected.');
+});
+
+test('only a picture uploaded here can be removed', async () => {
+  const uploaded = 'https://firebasestorage.googleapis.com/v0/b/x.appspot.com/o/avatars%2Fu1%2F1.jpg?alt=media&token=t';
+  render(<SettingsSection user={{ ...user, photoURL: uploaded }} onError={() => {}} onSignOut={() => {}} onProfileChanged={() => {}} themePreference="system" onThemeChange={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Change Picture' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Remove Picture' })).toBeTruthy();
+  await screen.findByText('No agents are connected.');
 });

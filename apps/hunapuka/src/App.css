@@ -798,6 +798,8 @@ body.hp-body {
 .hp-avatar-sm { width: 28px; height: 28px; font-size: 11px; }
 .hp-avatar-md { width: 36px; height: 36px; font-size: 14px; }
 .hp-avatar-lg { width: 56px; height: 56px; font-size: 21px; }
+.hp-avatar.is-photo { object-fit: cover; background: var(--hp-fill, rgba(120, 120, 128, 0.2)); }
+.hp-row-input .hp-row-label { flex-shrink: 0; min-width: 4.5em; }
 
 .hp-btn {
   display: inline-flex;

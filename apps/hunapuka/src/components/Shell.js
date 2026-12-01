@@ -101,7 +101,7 @@ export const Sidebar = ({
             className={`hp-sidebar-item${!activeOwner && !ACCOUNT_VIEWS.includes(view) ? ' is-current-owner' : ''}`}
             onClick={onViewMine}
           >
-            <Avatar name={user.displayName || user.email} size="xs" />
+            <Avatar name={user.displayName || user.email} src={user.photoURL} size="xs" />
             <span>My Inventory</span>
             {!activeOwner && <i className="fas fa-check hp-sidebar-check" aria-label="Showing"></i>}
           </button>
@@ -125,7 +125,7 @@ export const Sidebar = ({
     </div>
 
     <div className="hp-sidebar-footer">
-      <Avatar name={user.displayName || user.email} size="sm" />
+      <Avatar name={user.displayName || user.email} src={user.photoURL} size="sm" />
       <span className="hp-sidebar-user">
         <span>{user.displayName || 'Signed in'}</span>
         <span className="hp-secondary">{user.email}</span>

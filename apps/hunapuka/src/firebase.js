@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getFunctions } from 'firebase/functions';
+import { getStorage } from 'firebase/storage';
 import { isBrandHost } from './brands';
 
 const firebaseConfig = {
@@ -25,3 +26,5 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.addScope('https://www.googleapis.com/auth/drive.file');
 export const db = getFirestore(app);
 export const functions = getFunctions(app, 'us-central1');
+// Only profile pictures live here; item photos stay in each person's Drive.
+export const storage = getStorage(app);

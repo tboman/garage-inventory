@@ -205,7 +205,20 @@ export const IconTile = ({ icon, tint = 'blue', size = 'md' }) => (
   </span>
 );
 
-export const Avatar = ({ name, size = 'md' }) => {
+export const Avatar = ({ name, size = 'md', src }) => {
+  const [failed, setFailed] = useState(null);
+  if (src && failed !== src) {
+    return (
+      <img
+        className={`hp-avatar hp-avatar-${size} is-photo`}
+        src={src}
+        alt=""
+        // Google's picture addresses refuse requests that name another site.
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(src)}
+      />
+    );
+  }
   const initials = (name || '?')
     .split(/[\s@._-]+/)
     .filter(Boolean)

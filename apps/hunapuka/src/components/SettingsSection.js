@@ -1,16 +1,47 @@
 import React from 'react';
 import ConnectedAgents from './ConnectedAgents';
-import { NavBar, Group, Segmented } from './ui';
+import ProfileGroup from './ProfileGroup';
+import { NavBar, Group, Segmented, IconTile } from './ui';
 import { THEME_OPTIONS } from '../useTheme';
 
-/** How the app looks, the AI agents connected to it, and signing out. */
-const SettingsSection = ({ user, onError, onSignOut, banners, themePreference, onThemeChange }) => (
+/**
+ * Your profile, your data (insurance list, spreadsheet), how the app looks, the AI agents
+ * connected to it, and signing out. The data rows are left out while someone
+ * else's inventory is on screen or yours is still loading.
+ */
+const SettingsSection = ({
+  user, onError, onSignOut, onProfileChanged, banners, themePreference, onThemeChange,
+  onExportCsv, onInsuranceList,
+}) => (
   <div className="settings-section">
     <NavBar title="Settings" />
     {banners}
 
     <div className="hp-settings">
       <div className="hp-settings-col">
+        <ProfileGroup user={user} onChanged={onProfileChanged} onError={onError} />
+
+        {onExportCsv && onInsuranceList && (
+          <Group
+            header="Your Data"
+            footer="The spreadsheet has every item with its place, details, tags and notes. The insurance list prints things with a value, with photos and a total."
+          >
+            <button type="button" className="hp-row is-link" onClick={onInsuranceList}>
+              <IconTile icon="fas fa-file-shield" tint="blue" size="sm" />
+              <span className="hp-row-text"><span className="hp-row-title">Insurance List</span></span>
+              <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
+            </button>
+            <button type="button" className="hp-row is-link" onClick={onExportCsv}>
+              <IconTile icon="fas fa-file-csv" tint="green" size="sm" />
+              <span className="hp-row-text">
+                <span className="hp-row-title">Export Spreadsheet</span>
+                <span className="hp-row-subtitle">CSV, opens in Excel, Numbers or Google Sheets</span>
+              </span>
+              <i className="fas fa-arrow-down hp-row-chevron" aria-hidden="true"></i>
+            </button>
+          </Group>
+        )}
+
         <Group header="Appearance" footer="System follows your device’s light or dark setting.">
           <div className="hp-row hp-row-segmented">
             <Segmented
