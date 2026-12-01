@@ -151,3 +151,19 @@ test('on a phone, editing an item puts Cancel and Save in the sheet bar', async 
   fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit Item' })).getAllByRole('button', { name: 'Cancel' })[0]);
   expect(screen.getByRole('dialog', { name: 'Details' })).toBeTruthy();
 });
+
+test('Add List on a place adds a typed list inside it', async () => {
+  const addItems = jest.fn(async (names) => names.map((n, i) => ({ id: `n${i}`, name: n })));
+  renderManage({ addItems });
+  fireEvent.click(screen.getByRole('button', { name: 'Details for Garage' }));
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Details' })).getByRole('button', { name: 'Add List' }));
+
+  const sheet = screen.getByRole('dialog', { name: 'New Items' });
+  expect(within(sheet).getByLabelText('Location').value).toBe('g');
+  fireEvent.change(within(sheet).getByLabelText('Items, one per line or separated by commas'), { target: { value: 'Gloves, 2 hats' } });
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Add 2' }));
+  await waitFor(() => expect(addItems).toHaveBeenCalledWith(expect.any(Array), 'g', { tags: [] }));
+  expect(addItems.mock.calls[0][0]).toHaveLength(2);
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Items' })).toBeNull());
+  expect(screen.getByRole('dialog', { name: 'Details' })).toBeTruthy();
+});

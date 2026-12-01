@@ -103,6 +103,7 @@ const ItemInspector = ({
   onLabel,
   onTagSearch,
   onSnap,
+  onAddList,
   onSort,
   onSplitPhoto,
   onPhotoAdded,
@@ -328,6 +329,12 @@ const ItemInspector = ({
             <span className="hp-action-icon"><i className="fas fa-plus" aria-hidden="true"></i></span>
             <span className="hp-action-label">Add Inside</span>
           </button>
+          {onAddList && (
+            <button type="button" className="hp-action" onClick={() => onAddList(item.id)}>
+              <span className="hp-action-icon"><i className="fas fa-list-ul" aria-hidden="true"></i></span>
+              <span className="hp-action-label">Add List</span>
+            </button>
+          )}
           <button type="button" className="hp-action" onClick={() => onSnap(item.id)}>
             <span className="hp-action-icon"><i className="fas fa-camera-retro" aria-hidden="true"></i></span>
             <span className="hp-action-label">Snap Inside</span>

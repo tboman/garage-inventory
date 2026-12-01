@@ -48,7 +48,7 @@ const ManageView = ({
   const [selectedId, setSelectedId] = useState(focusItemId);
   // Opening a label's link (?id=) on a phone shows that item straight away.
   const [sheetOpen, setSheetOpen] = useState(() => !!focusItemId && !inspectorPane && items.some(i => i.id === focusItemId));
-  // A sheet that acts on one item: { kind: 'move' | 'label' | 'snap' | 'sort', id, startId }.
+  // A sheet that acts on one item: { kind: 'move' | 'label' | 'snap' | 'list' | 'sort', id, startId }.
   const [tool, setTool] = useState(null);
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -243,6 +243,7 @@ const ManageView = ({
       onLabel={(id) => openTool('label', id)}
       onTagSearch={(tag) => { closeSheet(); setQuery(`#${tag}`); }}
       onSnap={(id) => openTool('snap', id)}
+      onAddList={(id) => openTool('list', id)}
       onSort={(id, startId) => openTool('sort', id, startId)}
       onSplitPhoto={splitPhoto}
       onPhotoAdded={onPhotoAdded}
@@ -487,6 +488,27 @@ const ManageView = ({
         }}
         onAddPhotos={addPhotoItems}
         photoFirst
+      />
+
+      {/* Add List: the + button's list, straight into that item. */}
+      <NewItemSheet
+        open={tool?.kind === 'list' && !!toolItem}
+        onClose={closeTool}
+        items={items}
+        defaultLocationId={tool?.id}
+        onAdd={async (fields) => {
+          const created = await addItem(fields);
+          closeTool();
+          if (created && fields.locationId !== tool?.id) show(created.id);
+        }}
+        onAddList={async (names, locationId, options) => {
+          const created = await addItems(names, locationId, options);
+          if (created.length === 0) return;
+          closeTool();
+          if (locationId !== tool?.id) show(locationId || created[0].id);
+        }}
+        onAddPhotos={addPhotoItems}
+        startAsList
       />
 
       {/* The + button: photo-first on phones, the way a camera app would be. */}

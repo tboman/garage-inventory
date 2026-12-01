@@ -22,9 +22,11 @@ export const indentedOptions = (items, parentId = null, indent = 0) => {
  * - A list: many names typed or dictated at once, one item each, when
  *   `onAddList` is given.
  * `photoFirst` leads with the camera (phones, and "Snap Inside"); otherwise the
- * name field leads and takes focus.
+ * name field leads and takes focus. `startAsList` opens on the list ("Add List").
  */
-const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddList, onAddPhotos, photoFirst = false }) => {
+const NewItemSheet = ({
+  open, onClose, items, defaultLocationId, onAdd, onAddList, onAddPhotos, photoFirst = false, startAsList = false,
+}) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [tagsText, setTagsText] = useState('');
@@ -49,16 +51,17 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddLis
     setAdded(0);
     setProgress(null);
     setLocationId(defaultLocationId || '');
+    if (startAsList) setListMode(true);
     if (photoFirst) return undefined;
     // Wait for the sheet to mount before focusing, or iOS will not raise the keyboard.
     const t = setTimeout(() => {
-      const field = listMode && onAddList ? listRef.current : nameRef.current;
+      const field = (listMode || startAsList) && onAddList ? listRef.current : nameRef.current;
       if (field) field.focus();
     }, 50);
     return () => clearTimeout(t);
     // listMode is read only when the sheet opens, not each time it changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, defaultLocationId, photoFirst]);
+  }, [open, defaultLocationId, photoFirst, startAsList]);
 
   const options = useMemo(() => (open ? indentedOptions(items) : []), [open, items]);
   const place = locationId ? items.find(i => i.id === locationId) : null;
@@ -246,7 +249,7 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddLis
     <Sheet
       open={open}
       onClose={onClose}
-      title={photoFirst ? 'Add Things' : 'New Item'}
+      title={photoFirst ? 'Add Things' : asList ? 'New Items' : 'New Item'}
       leading={<BarButton label={added > 0 ? 'Done' : 'Cancel'} onClick={onClose} disabled={uploading} />}
       trailing={(
         <BarButton
