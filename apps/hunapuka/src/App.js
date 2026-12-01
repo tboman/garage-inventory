@@ -9,6 +9,7 @@ import LoginScreen from './components/LoginScreen';
 import BrowseMode from './components/BrowseMode';
 import ManageView from './components/ManageView';
 import SharingSection from './components/SharingSection';
+import SettingsSection from './components/SettingsSection';
 import InsuranceReportSheet from './components/InsuranceReportSheet';
 import { downloadCsv } from './itemFields';
 import { Sidebar, TabBar } from './components/Shell';
@@ -27,7 +28,7 @@ function readView() {
   const params = new URLSearchParams(window.location.search);
   const view = params.get('view');
   return {
-    view: view === 'browse' || view === 'sharing' ? view : 'manage',
+    view: ['browse', 'sharing', 'settings'].includes(view) ? view : 'manage',
     at: params.get('at') || null,
   };
 }
@@ -40,8 +41,8 @@ function writeView(view, at, { replace = false } = {}) {
     params.set('view', 'browse');
     if (at) params.set('at', at);
     else params.delete('at');
-  } else if (view === 'sharing') {
-    params.set('view', 'sharing');
+  } else if (view === 'sharing' || view === 'settings') {
+    params.set('view', view);
     params.delete('at');
   } else {
     params.delete('view');
@@ -548,6 +549,11 @@ function App() {
     writeView('sharing', null);
   };
 
+  const enterSettings = () => {
+    setViewMode('settings');
+    writeView('settings', null);
+  };
+
   // A shared inventory is someone else's data, so it opens in Browse and every
   // editing surface stays out of reach until you come back to your own.
   const viewSharedInventory = (owner) => {
@@ -577,6 +583,7 @@ function App() {
   const selectSection = (view) => {
     if (view === 'browse') enterBrowse();
     else if (view === 'sharing') enterSharing();
+    else if (view === 'settings') enterSettings();
     else enterManage();
   };
 
@@ -650,12 +657,20 @@ function App() {
         activeOwnerUid={activeOwner ? activeOwner.uid : null}
         sharedWithMe={sharedWithMe}
         loadingShared={loadingShared}
+        banners={banners}
+        onExportCsv={activeOwner || loading ? null : () => downloadCsv(items)}
+        onInsuranceList={activeOwner || loading ? null : () => setReportOpen(true)}
+      />
+    );
+  } else if (viewMode === 'settings') {
+    content = (
+      <SettingsSection
+        user={user}
+        onError={handleError}
         onSignOut={logOut}
         themePreference={themePreference}
         onThemeChange={setThemePreference}
         banners={banners}
-        onExportCsv={activeOwner || loading ? null : () => downloadCsv(items)}
-        onInsuranceList={activeOwner || loading ? null : () => setReportOpen(true)}
       />
     );
   } else if (loading) {

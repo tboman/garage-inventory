@@ -1,16 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { ensureShareIndex, addShare, removeShare } from '../api';
-import ConnectedAgents from './ConnectedAgents';
-import { NavBar, Group, Avatar, Segmented, IconTile } from './ui';
-import { THEME_OPTIONS } from '../useTheme';
+import { NavBar, Group, Avatar, IconTile } from './ui';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Rules read this whole list on every access check, so keep it small.
 const MAX_SHARES = 50;
 
 const SharingSection = ({
-  user, onError, onViewShared, activeOwnerUid, sharedWithMe, loadingShared, onSignOut, banners,
-  themePreference, onThemeChange, onExportCsv, onInsuranceList,
+  user, onError, onViewShared, activeOwnerUid, sharedWithMe, loadingShared, banners,
+  onExportCsv, onInsuranceList,
 }) => {
   const [emails, setEmails] = useState([]);
   const [loadingMine, setLoadingMine] = useState(true);
@@ -147,25 +145,6 @@ const SharingSection = ({
               </button>
             </Group>
           )}
-
-          <Group header="Appearance" footer="System follows your device’s light or dark setting.">
-            <div className="hp-row hp-row-segmented">
-              <Segmented
-                label="Appearance"
-                value={themePreference}
-                onChange={onThemeChange}
-                options={THEME_OPTIONS}
-                labels="always"
-                block
-              />
-            </div>
-          </Group>
-
-          <Group>
-            <button type="button" className="hp-row is-link is-danger is-centered" onClick={onSignOut}>
-              <span className="hp-row-title">Sign Out</span>
-            </button>
-          </Group>
         </div>
 
         <div className="hp-settings-col">
@@ -224,8 +203,6 @@ const SharingSection = ({
               ))
             )}
           </Group>
-
-          <ConnectedAgents onError={onError} />
         </div>
       </div>
     </div>

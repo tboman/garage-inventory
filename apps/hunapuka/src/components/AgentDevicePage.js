@@ -89,7 +89,7 @@ const AgentDevicePage = () => {
               few seconds.
             </p>
             <p className="text-muted small">
-              You can close this page. To disconnect the agent later, open Sharing in HunaPuka.
+              You can close this page. To disconnect the agent later, open Settings in HunaPuka.
             </p>
           </>
         ) : (

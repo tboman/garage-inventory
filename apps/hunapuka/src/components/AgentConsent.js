@@ -138,7 +138,7 @@ export const AgentPermissions = ({
     </div>
 
     <p className="text-muted small">
-      Access lasts until you disconnect {agentName(client)} under Sharing, or ends by
+      Access lasts until you disconnect {agentName(client)} under Settings, or ends by
       itself after {accessDays} days without use.
     </p>
 

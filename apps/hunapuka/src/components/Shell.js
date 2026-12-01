@@ -7,7 +7,11 @@ const TABS = [
   { view: 'browse', label: 'Browse', icon: 'fas fa-images' },
   { view: 'manage', label: 'Inventory', icon: 'fas fa-list-ul' },
   { view: 'sharing', label: 'Sharing', icon: 'fas fa-user-group' },
+  { view: 'settings', label: 'Settings', icon: 'fas fa-gear' },
 ];
+
+// Sections that are about the account, not whichever inventory is on screen.
+const ACCOUNT_VIEWS = ['sharing', 'settings'];
 
 /** Bottom tab bar for phones. */
 export const TabBar = ({ view, onSelect, sharedBadge }) => (
@@ -31,7 +35,7 @@ export const TabBar = ({ view, onSelect, sharedBadge }) => (
 );
 
 /**
- * Sidebar for tablets and desktops: the three sections, the top-level places
+ * Sidebar for tablets and desktops: the sections, the top-level places
  * in whatever inventory is on screen (one click to browse straight into one),
  * and the inventories other people have shared with you.
  */
@@ -97,7 +101,7 @@ export const Sidebar = ({
           <h2 className="hp-sidebar-heading">Inventories</h2>
           <button
             type="button"
-            className={`hp-sidebar-item${!activeOwner && view !== 'sharing' ? ' is-current-owner' : ''}`}
+            className={`hp-sidebar-item${!activeOwner && !ACCOUNT_VIEWS.includes(view) ? ' is-current-owner' : ''}`}
             onClick={onViewMine}
           >
             <Avatar name={user.displayName || user.email} size="xs" />
