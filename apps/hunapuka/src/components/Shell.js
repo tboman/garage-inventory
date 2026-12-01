@@ -1,6 +1,5 @@
 import React from 'react';
-import { Avatar, IconTile, Segmented, tintFor } from './ui';
-import { THEME_OPTIONS } from '../useTheme';
+import { Avatar, IconTile, tintFor } from './ui';
 import { BRAND } from '../brands';
 
 const TABS = [
@@ -52,8 +51,6 @@ export const Sidebar = ({
   activeOwner,
   onViewShared,
   onViewMine,
-  themePreference,
-  onThemeChange,
 }) => (
   <aside className="hp-sidebar" aria-label="Navigation">
     <div className="hp-sidebar-brand">
@@ -125,17 +122,6 @@ export const Sidebar = ({
           ))}
         </div>
       )}
-    </div>
-
-    <div className="hp-sidebar-theme">
-      <Segmented
-        label="Appearance"
-        value={themePreference}
-        onChange={onThemeChange}
-        options={THEME_OPTIONS}
-        labels="always"
-        block
-      />
     </div>
 
     <div className="hp-sidebar-footer">

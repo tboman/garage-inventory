@@ -727,8 +727,6 @@ function App() {
             onSelect={selectSection}
             user={user}
             onSignOut={logOut}
-            themePreference={themePreference}
-            onThemeChange={setThemePreference}
             places={loading ? [] : places}
             placesTitle={activeOwner ? `${ownerFirst}’s Places` : 'Places'}
             activePlaceId={activePlaceId}
