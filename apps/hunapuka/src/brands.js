@@ -6,7 +6,8 @@
  * The `uhaul` and `extraspace` entries are partner brands. Their colours are
  * approved, but are approximations read off each logo until the exact values
  * from the partners' brand guidelines arrive; names and icons are still
- * neutral stand-ins. Use a company's name, logo and colours only with its
+ * neutral stand-ins. `publicstorage` is a slot whose name, icon and colour
+ * are all stand-ins. Use a company's name, logo and colours only with its
  * written permission.
  *
  * To add a brand: add an entry with its hosts, put its icon and manifest in
@@ -63,6 +64,22 @@ export const BRANDS = {
       ['fas fa-warehouse', 'Map your unit: shelves, stacks and the boxes on them'],
       ['fas fa-camera', 'Photos stay in your own Google Drive'],
       ['fas fa-file-shield', 'Values and an insurance list for what you store'],
+    ],
+  },
+  publicstorage: {
+    id: 'publicstorage',
+    name: 'Unit Organizer',
+    tagline: 'Know what’s in your unit without opening the door.',
+    description: 'Unit Organizer — a list of everything in your storage unit, with photos.',
+    hosts: ['publicstorage.hunapuka.com'],
+    icon: '/brands/publicstorage/icon.svg',
+    touchIcon: '/brands/publicstorage/icon.svg',
+    manifest: '/brands/publicstorage/manifest.json',
+    tint: { light: '#6d28d9', dark: '#a78bfa' }, // stand-in
+    points: [
+      ['fas fa-lock', 'A private list of what’s behind the lock'],
+      ['fas fa-qrcode', 'Label each box, scan it to see what’s inside'],
+      ['fas fa-magnifying-glass', 'Find anything before the drive over'],
     ],
   },
 };

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Stand-in icon for the partner slot: a padlock. Replace with licensed artwork. -->
+  <rect width="512" height="512" rx="112" fill="#6d28d9"/>
+  <path d="M188 236v-44a68 68 0 0 1 136 0v44" fill="none" stroke="#f3efff" stroke-width="30" stroke-linecap="round"/>
+  <rect x="152" y="232" width="208" height="164" rx="24" fill="#f3efff"/>
+  <path d="M256 296v40" stroke="#6d28d9" stroke-width="26" stroke-linecap="round"/>
+</svg>

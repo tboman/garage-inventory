@@ -4,6 +4,7 @@ test('each domain gets its brand, and anything else gets HunaPuka', () => {
   expect(resolveBrand('hunapuka.com').id).toBe('hunapuka');
   expect(resolveBrand('UHAUL.hunapuka.com').id).toBe('uhaul');
   expect(resolveBrand('extraspace.hunapuka.com').id).toBe('extraspace');
+  expect(resolveBrand('publicstorage.hunapuka.com').id).toBe('publicstorage');
   expect(resolveBrand('example.com').id).toBe('hunapuka');
 });
 
