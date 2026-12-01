@@ -38,7 +38,8 @@ test('a typed list is added as one item per name, with shared tags', async () =>
   expect(screen.getByText(/Adds 3 items to Winter bin/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Add 3' }));
   await waitFor(() => expect(onAddList).toHaveBeenCalledWith(
-    ['Winter jackets', 'Gloves', '3 scarves'], 'bin', { tags: ['winter'] },
+    [{ name: 'Winter jackets', quantity: 1 }, { name: 'Gloves', quantity: 1 }, { name: 'Scarves', quantity: 3 }],
+    'bin', { tags: ['winter'] },
   ));
 });
 
@@ -51,7 +52,7 @@ test('a new label can name a new box and list what is in it', async () => {
   fireEvent.change(screen.getByLabelText(/What’s inside/), { target: { value: 'Goggles\nGloves' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(onCreate).toHaveBeenCalledWith({
-    name: 'Ski stuff', locationId: 'garage', contents: ['Goggles', 'Gloves'],
+    name: 'Ski stuff', locationId: 'garage', contents: [{ name: 'Goggles', quantity: 1 }, { name: 'Gloves', quantity: 1 }],
   }));
 });
 

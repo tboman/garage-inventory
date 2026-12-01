@@ -7,26 +7,28 @@ import { Sheet, BarButton, SearchField, IconTile, tintFor, titleOf } from './ui'
  * itself and everything inside it are left out, since nothing can go inside
  * its own contents.
  */
-const MoveSheet = ({ open, item, items, onMove, onClose }) => {
+const MoveSheet = ({ open, item, items, onMove, onClose, movingIds = null, onMoveMany }) => {
   const [query, setQuery] = useState('');
+  const many = !!(movingIds && movingIds.length > 0);
+  const rootsKey = many ? movingIds.join(',') : item ? item.id : '';
 
   useEffect(() => { if (open) setQuery(''); }, [open]);
 
   const blocked = useMemo(() => {
     const out = new Set();
-    if (!item) return out;
-    const stack = [item.id];
+    if (!rootsKey) return out;
+    const stack = rootsKey.split(',');
     while (stack.length) {
       const id = stack.pop();
       out.add(id);
       for (const i of items) if (i.locationId === id) stack.push(i.id);
     }
     return out;
-  }, [item, items]);
+  }, [rootsKey, items]);
 
   // Every eligible place in outline order, with its depth for indenting.
   const places = useMemo(() => {
-    if (!open || !item) return [];
+    if (!open || !rootsKey) return [];
     const childCount = new Map();
     for (const i of items) {
       if (i.locationId != null) childCount.set(i.locationId, (childCount.get(i.locationId) || 0) + 1);
@@ -43,15 +45,22 @@ const MoveSheet = ({ open, item, items, onMove, onClose }) => {
     };
     walk(null, 0, []);
     return out;
-  }, [open, item, items, blocked]);
+  }, [open, rootsKey, items, blocked]);
 
-  if (!item) return null;
+  if (!rootsKey) return null;
+
+  // Where everything being moved is now, when that is one place; otherwise undefined.
+  const moving = many ? items.filter(i => movingIds.includes(i.id)) : [item];
+  const here = moving.length > 0 && moving.every(i => i.locationId === moving[0].locationId)
+    ? moving[0].locationId
+    : undefined;
 
   const q = query.trim().toLowerCase();
   const shown = q ? places.filter(p => p.item.name.toLowerCase().includes(q)) : places;
 
   const choose = (targetId) => {
-    if (targetId !== item.locationId) onMove(item.id, targetId);
+    if (many) onMoveMany(movingIds, targetId);
+    else if (targetId !== item.locationId) onMove(item.id, targetId);
     onClose();
   };
 
@@ -59,7 +68,7 @@ const MoveSheet = ({ open, item, items, onMove, onClose }) => {
     <Sheet
       open={open}
       onClose={onClose}
-      title={`Move ${titleOf(item)}`}
+      title={many ? `Move ${movingIds.length} Item${movingIds.length === 1 ? '' : 's'}` : `Move ${titleOf(item)}`}
       leading={<BarButton label="Cancel" onClick={onClose} />}
       size="lg"
     >
@@ -72,7 +81,7 @@ const MoveSheet = ({ open, item, items, onMove, onClose }) => {
             <button type="button" className="hp-row is-link" onClick={() => choose(null)}>
               <IconTile icon="fas fa-house" tint="blue" size="sm" />
               <span className="hp-row-text"><span className="hp-row-title">Top Level</span></span>
-              {item.locationId == null && <i className="fas fa-check hp-move-check" aria-label="Current place"></i>}
+              {here === null && <i className="fas fa-check hp-move-check" aria-label="Current place"></i>}
             </button>
           )}
           {shown.length === 0 && q && <div className="hp-row hp-row-muted">No place called “{query.trim()}”.</div>}
@@ -89,7 +98,7 @@ const MoveSheet = ({ open, item, items, onMove, onClose }) => {
                 <span className="hp-row-title">{titleOf(place)}</span>
                 {q && <span className="hp-row-subtitle">{trail.length ? trail.join(' › ') : 'Top level'}</span>}
               </span>
-              {item.locationId === place.id && <i className="fas fa-check hp-move-check" aria-label="Current place"></i>}
+              {here === place.id && <i className="fas fa-check hp-move-check" aria-label="Current place"></i>}
             </button>
           ))}
         </div>

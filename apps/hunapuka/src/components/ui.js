@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { parseQuantityPrefix, quantityOf } from '../itemFields';
 
 /**
  * Small iOS-flavoured building blocks shared by every view: a navigation bar
@@ -93,9 +94,17 @@ export const parseItemList = (text) => {
     .slice(0, MAX_LIST_ITEMS);
 };
 
-// Secondary line for list rows: notes, then tags, then who has it.
+// A list line by line, with any count turned into a quantity: "3 scarves"
+// → { name: 'Scarves', quantity: 3 }.
+export const parseItemEntries = (text) => parseItemList(text).map((line) => {
+  const { name, quantity } = parseQuantityPrefix(line);
+  return { name: name[0].toUpperCase() + name.slice(1), quantity };
+});
+
+// Secondary line for list rows: how many, notes, then tags, then who has it.
 export const subtitleOf = (item) => [
   item.draft ? 'Photo item, to sort' : null,
+  quantityOf(item) > 1 ? `×${quantityOf(item)}` : null,
   item.description,
   (item.tags || []).length > 0 ? item.tags.map(t => `#${t}`).join(' ') : null,
   item.lentTo ? `Lent to ${item.lentTo}` : null,

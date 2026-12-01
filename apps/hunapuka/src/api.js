@@ -156,6 +156,16 @@ export async function createItems(newItems) {
   return created;
 }
 
+// Many items' changes in as few writes as Firestore allows (500 a batch).
+export async function updateItems(updates) {
+  for (let start = 0; start < updates.length; start += 450) {
+    const batch = writeBatch(db);
+    for (const { id, fields } of updates.slice(start, start + 450)) batch.update(itemDoc(id), fields);
+    // eslint-disable-next-line no-await-in-loop
+    await batch.commit();
+  }
+}
+
 export async function updateItem(id, fields) {
   await updateDoc(itemDoc(id), fields);
 }

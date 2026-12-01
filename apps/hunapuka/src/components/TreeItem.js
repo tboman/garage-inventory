@@ -22,7 +22,7 @@ const INITIAL_EXPAND_DEPTH = 3;
  */
 const TreeItem = ({
   item, allItems, depth = 0, moveItem, onSelect, selectedId, rowSelects,
-  onPhotoAdded, onError, focusItemId, focusAncestorIds,
+  onPhotoAdded, onError, focusItemId, focusAncestorIds, picking = false, picked, onPick,
 }) => {
   const children = allItems
     .filter(child => child.locationId === item.id)
@@ -33,6 +33,7 @@ const TreeItem = ({
   const isFocused = focusItemId === item.id;
   const isSelected = selectedId === item.id;
   const isOnFocusPath = focusAncestorIds && focusAncestorIds.has(item.id);
+  const isPicked = picking && picked && picked.has(item.id);
   // Items predating the createdAt field have no timestamp — treat them as old.
   const isRecent = item.createdAt != null && Date.now() - item.createdAt < RECENT_WINDOW_MS;
 
@@ -57,6 +58,7 @@ const TreeItem = ({
   const [{ isDragging }, drag] = useDrag(() => ({
     type: ItemTypes.ITEM,
     item: { id: item.id },
+    canDrag: () => !picking,
     end: (draggedItem, monitor) => {
       const dropResult = monitor.getDropResult();
       if (draggedItem && dropResult) {
@@ -66,7 +68,7 @@ const TreeItem = ({
     collect: (monitor) => ({
       isDragging: monitor.isDragging(),
     }),
-  }), [item.id, moveItem]);
+  }), [item.id, moveItem, picking]);
 
   const [{ isOver }, drop] = useDrop(() => ({
     accept: ItemTypes.ITEM,
@@ -88,7 +90,9 @@ const TreeItem = ({
   }, [drag, drop]);
 
   const onRowClick = () => {
-    if (rowSelects) {
+    if (picking) {
+      onPick(item.id);
+    } else if (rowSelects) {
       onSelect(item.id);
     } else if (hasChildren) {
       setIsOpen(o => !o);
@@ -115,11 +119,12 @@ const TreeItem = ({
         ref={rowRef}
         role="treeitem"
         tabIndex={0}
-        aria-selected={isSelected}
+        aria-selected={picking ? isPicked : isSelected}
         aria-expanded={hasChildren ? isOpen : undefined}
         className={
           'hp-tree-row' +
-          (isSelected ? ' is-selected' : '') +
+          (isSelected && !picking ? ' is-selected' : '') +
+          (isPicked ? ' is-picked' : '') +
           (isOver ? ' is-over' : '') +
           (isFocused ? ' is-focused' : '') +
           (isDragging ? ' is-dragging' : '')
@@ -128,6 +133,11 @@ const TreeItem = ({
         onDoubleClick={() => hasChildren && rowSelects && setIsOpen(o => !o)}
         onKeyDown={onKeyDown}
       >
+        {picking && (
+          <span className={`hp-pick${isPicked ? ' is-on' : ''}`} aria-hidden="true">
+            <i className="fas fa-check"></i>
+          </span>
+        )}
         <span className="hp-tree-indent" aria-hidden="true" />
         {hasChildren ? (
           <button
@@ -147,7 +157,7 @@ const TreeItem = ({
           <span className="hp-row-title">{titleOf(item)}</span>
           {subtitleOf(item) && <span className="hp-row-subtitle">{subtitleOf(item)}</span>}
         </span>
-        <span className="hp-tree-trailing">
+        <span className={`hp-tree-trailing${picking ? ' is-picking' : ''}`}>
           {item.draft && <span className="hp-chip is-teal" title="Photo item, not sorted yet">To sort</span>}
           {item.lentTo && <span className="hp-chip is-purple" title={`Lent to ${item.lentTo}`}>Lent</span>}
           {photoCount > 0 && (
@@ -156,8 +166,8 @@ const TreeItem = ({
             </span>
           )}
           {hasChildren && <span className="hp-count">{children.length}</span>}
-          {isRecent && <PhotoUpload item={item} onPhotoAdded={onPhotoAdded} onError={onError} variant="quick" />}
-          <button
+          {isRecent && !picking && <PhotoUpload item={item} onPhotoAdded={onPhotoAdded} onError={onError} variant="quick" />}
+          {!picking && <button
             type="button"
             className="hp-rowbtn hp-info"
             onClick={(e) => { e.stopPropagation(); onSelect(item.id); }}
@@ -166,7 +176,7 @@ const TreeItem = ({
             tabIndex={-1}
           >
             <i className="fas fa-circle-info" aria-hidden="true"></i>
-          </button>
+          </button>}
         </span>
       </div>
 
@@ -186,6 +196,9 @@ const TreeItem = ({
               onError={onError}
               focusItemId={focusItemId}
               focusAncestorIds={focusAncestorIds}
+              picking={picking}
+              picked={picked}
+              onPick={onPick}
             />
           ))}
         </ul>

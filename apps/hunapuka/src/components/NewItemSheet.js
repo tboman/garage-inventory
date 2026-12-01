@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Sheet, BarButton, Switch, IconTile, Segmented, titleOf, parseTags, parseItemList } from './ui';
+import { Sheet, BarButton, Switch, IconTile, Segmented, titleOf, parseTags, parseItemEntries } from './ui';
 import { autoNameEnabled, setAutoNameEnabled } from '../photoSuggest';
 
 export const indentedOptions = (items, parentId = null, indent = 0) => {
@@ -64,7 +64,7 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddLis
   const place = locationId ? items.find(i => i.id === locationId) : null;
   const uploading = progress !== null;
   const asList = listMode && !!onAddList;
-  const listNames = asList ? parseItemList(listText) : [];
+  const listNames = asList ? parseItemEntries(listText) : [];
   const canAdd = asList ? listNames.length > 0 : !!name.trim();
 
   const switchMode = (mode) => {

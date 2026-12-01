@@ -1,4 +1,4 @@
-import { matchesQuery, parseItemList, parseTags, subtitleOf, titleOf } from './ui';
+import { matchesQuery, parseItemEntries, parseItemList, parseTags, subtitleOf, titleOf } from './ui';
 
 const drill = { id: 'a1', name: 'Cordless drill', description: 'Makita 18V', tags: ['Tools', 'power'], lentTo: 'Sam' };
 
@@ -38,4 +38,13 @@ test('a typed or dictated list becomes one item per line, or per comma on one li
     .toEqual(['Gloves, wool', 'Hat', 'Extension cord']);
   expect(parseItemList('  ,  ')).toEqual([]);
   expect(parseItemList(Array(150).fill('x').join(','))).toHaveLength(100);
+});
+
+test('list lines carry their counts as quantities, and rows show them', () => {
+  expect(parseItemEntries('3 scarves, ski goggles, gloves x2')).toEqual([
+    { name: 'Scarves', quantity: 3 },
+    { name: 'Ski goggles', quantity: 1 },
+    { name: 'Gloves', quantity: 2 },
+  ]);
+  expect(subtitleOf({ name: 'Scarves', quantity: 3, tags: ['winter'] })).toBe('×3 · #winter');
 });

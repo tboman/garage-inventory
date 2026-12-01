@@ -3,12 +3,14 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { fetchItems, fetchItemsFor, fetchSharedWithMe, createItem, createItems, uploadPhoto, movePhotoToNewItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
+import { fetchItems, fetchItemsFor, fetchSharedWithMe, createItem, createItems, updateItems as apiUpdateItems, uploadPhoto, movePhotoToNewItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
 import ErrorAlert from './components/ErrorAlert';
 import LoginScreen from './components/LoginScreen';
 import BrowseMode from './components/BrowseMode';
 import ManageView from './components/ManageView';
 import SharingSection from './components/SharingSection';
+import InsuranceReportSheet from './components/InsuranceReportSheet';
+import { downloadCsv } from './itemFields';
 import { Sidebar, TabBar } from './components/Shell';
 import { titleOf } from './components/ui';
 import { hasValidGoogleToken, subscribeGoogleToken, getGoogleAccessToken } from './googleToken';
@@ -90,6 +92,7 @@ function App() {
   // A blank label that was scanned but is not on anything yet; ManageView asks
   // which box it is on.
   const [pendingLabel, setPendingLabel] = useState(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
 
   useEffect(() => {
@@ -215,20 +218,25 @@ function App() {
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
-  // A typed or dictated list, one item per name, at the top of the place in
-  // the order given. One write, so the list lands whole or not at all.
-  const addItems = async (names, locationId, { tags = [] } = {}) => {
+  // A typed or dictated list, one item per entry ({ name, quantity }, or just
+  // a name), at the top of the place in the order given. One write, so the
+  // list lands whole or not at all.
+  const addItems = async (entries, locationId, { tags = [] } = {}) => {
     try {
       const siblings = itemsRef.current.filter(i => i.locationId === locationId);
       const top = siblings.length > 0 ? Math.min(...siblings.map(s => s.order)) : 0;
-      const created = await createItems(names.map((name, k) => ({
-        name,
-        locationId,
-        description: '',
-        ...(tags.length > 0 ? { tags } : {}),
-        order: top - names.length + k,
-        photos: [],
-      })));
+      const created = await createItems(entries.map((entry, k) => {
+        const { name, quantity = 1 } = typeof entry === 'string' ? { name: entry } : entry;
+        return {
+          name,
+          locationId,
+          description: '',
+          ...(quantity > 1 ? { quantity } : {}),
+          ...(tags.length > 0 ? { tags } : {}),
+          order: top - entries.length + k,
+          photos: [],
+        };
+      }));
       setItems(prev => [...prev, ...created]);
       return created;
     } catch (err) {
@@ -320,6 +328,71 @@ function App() {
     } catch (err) {
       setItems(snapshot);
       setError(`Failed to update item: ${err.message}`);
+    }
+  };
+
+  // updates: [{ id, fields }], applied together (Select mode's Tag).
+  const updateMany = async (updates) => {
+    if (updates.length === 0) return;
+    const snapshot = items;
+    const byId = new Map(updates.map(u => [u.id, u.fields]));
+    setItems(prev => prev.map(item => (byId.has(item.id) ? { ...item, ...byId.get(item.id) } : item)));
+    try {
+      await apiUpdateItems(updates);
+    } catch (err) {
+      setItems(snapshot);
+      setError(`Failed to update items: ${err.message}`);
+    }
+  };
+
+  // Moves several things into one place, after what is already there. A
+  // thing whose box is also being moved goes along inside the box instead.
+  const moveMany = async (ids, targetId) => {
+    const chosen = new Set(ids);
+    const hasChosenAncestor = (item) => {
+      let up = item.locationId;
+      while (up != null) {
+        if (chosen.has(up)) return true;
+        // eslint-disable-next-line no-loop-func
+        const parent = items.find(i => i.id === up);
+        up = parent ? parent.locationId : null;
+      }
+      return false;
+    };
+    const blocked = new Set();
+    for (const id of ids) {
+      blocked.add(id);
+      for (const d of getDescendantIds(id, items)) blocked.add(d);
+    }
+    if (targetId != null && blocked.has(targetId)) {
+      setError('Cannot move things into themselves.');
+      return;
+    }
+    const moving = items.filter(i => chosen.has(i.id) && !hasChosenAncestor(i) && i.locationId !== targetId);
+    if (moving.length === 0) return;
+    const siblings = items.filter(i => i.locationId === targetId && !chosen.has(i.id));
+    let next = siblings.length > 0 ? Math.max(...siblings.map(s => s.order)) + 1 : 0;
+    const updates = moving.map(i => ({ id: i.id, fields: { locationId: targetId, order: next++, x: null, y: null } }));
+    await updateMany(updates);
+  };
+
+  // Deletes several things and everything inside them; the caller confirms.
+  const deleteMany = async (ids) => {
+    const all = new Set();
+    for (const id of ids) {
+      all.add(id);
+      for (const d of getDescendantIds(id, items)) all.add(d);
+    }
+    const snapshot = items;
+    setItems(prev => prev.filter(item => !all.has(item.id)));
+    try {
+      for (const id of all) {
+        // eslint-disable-next-line no-await-in-loop
+        await apiDeleteItem(id);
+      }
+    } catch (err) {
+      setItems(snapshot);
+      setError(`Failed to delete items: ${err.message}`);
     }
   };
 
@@ -581,6 +654,8 @@ function App() {
         themePreference={themePreference}
         onThemeChange={setThemePreference}
         banners={banners}
+        onExportCsv={activeOwner || loading ? null : () => downloadCsv(items)}
+        onInsuranceList={activeOwner || loading ? null : () => setReportOpen(true)}
       />
     );
   } else if (loading) {
@@ -614,6 +689,9 @@ function App() {
         deleteItem={deleteItem}
         addItem={addItem}
         addItems={addItems}
+        updateMany={updateMany}
+        moveMany={moveMany}
+        deleteMany={deleteMany}
         pendingLabel={pendingLabel}
         onLabelDone={finishLabel}
         placeItem={placeItem}
@@ -658,6 +736,14 @@ function App() {
             sharedBadge={!!activeOwner}
           />
         )}
+
+        <InsuranceReportSheet
+          open={reportOpen && !activeOwner}
+          onClose={() => setReportOpen(false)}
+          items={items}
+          ownerName={user.displayName || ''}
+          photosAvailable={driveConnected}
+        />
 
         <ErrorAlert message={error} onDismiss={() => setError(null)} />
       </div>

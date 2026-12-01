@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Sheet, BarButton, SearchField, Segmented, IconTile, tintFor, titleOf, matchesQuery, parseItemList } from './ui';
+import { Sheet, BarButton, SearchField, Segmented, IconTile, tintFor, titleOf, matchesQuery, parseItemEntries } from './ui';
 import { indentedOptions } from './NewItemSheet';
 import { formatLabelCode } from '../labelCodes';
 
@@ -31,7 +31,7 @@ const LinkLabelSheet = ({ open, code, items, onCreate, onLink, onClose }) => {
   }, [open, code]);
 
   const options = useMemo(() => (open ? indentedOptions(items) : []), [open, items]);
-  const names = parseItemList(contents);
+  const names = parseItemEntries(contents);
 
   // Everything in outline order, for picking what the label is on.
   const outline = useMemo(() => {

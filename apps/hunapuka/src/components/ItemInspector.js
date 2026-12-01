@@ -3,6 +3,58 @@ import PhotoGallery from './PhotoGallery';
 import DriveImage from './DriveImage';
 import PhotoUpload from './PhotoUpload';
 import { Group, IconTile, Switch, tintFor, titleOf, parseTags, subtitleOf } from './ui';
+import {
+  formatMoney, formatDay, hasValue, quantityOf, totalValueOf, valueInside, warrantyDaysLeft, warrantyText,
+  detailFields, changedDetails, cleanDate,
+} from '../itemFields';
+
+// One labelled field in the edit form, the way iOS Settings lays them out.
+const FieldRow = ({ label, children }) => (
+  <label className="hp-row hp-row-labeled">
+    <span className="hp-row-title">{label}</span>
+    {children}
+  </label>
+);
+
+// The insurance details, read only: only the ones recorded, plus what the
+// things inside are worth.
+const DetailsGroup = ({ item, insideValue, onEdit }) => {
+  const rows = [];
+  const qty = quantityOf(item);
+  if (qty > 1) rows.push(['Quantity', String(qty)]);
+  if (hasValue(item)) {
+    rows.push([qty > 1 ? 'Value Each' : 'Value', formatMoney(item.value)]);
+    if (qty > 1) rows.push(['Total Value', formatMoney(totalValueOf(item))]);
+  }
+  if (cleanDate(item.purchasedOn)) rows.push(['Purchased', formatDay(item.purchasedOn)]);
+  if (item.serial) rows.push(['Serial Number', item.serial, 'hp-mono']);
+  const warranty = warrantyText(item);
+  if (warranty) {
+    const days = warrantyDaysLeft(item);
+    rows.push(['Warranty', warranty, days < 0 ? 'is-muted' : days <= 60 ? 'is-warn' : '']);
+  }
+  if (insideValue > 0) rows.push(['Value of What’s Inside', formatMoney(insideValue)]);
+
+  return (
+    <Group header="Details" footer={rows.length === 0 ? 'For insurance, and for knowing what you have.' : null}>
+      {rows.map(([label, value, cls]) => (
+        <div key={label} className="hp-row">
+          <span className="hp-row-text"><span className="hp-row-title">{label}</span></span>
+          <span className={`hp-row-detail hp-row-value${cls ? ` ${cls}` : ''}`}>{value}</span>
+        </div>
+      ))}
+      <button type="button" className="hp-row is-link" onClick={onEdit}>
+        <span className="hp-row-text">
+          <span className="hp-row-title hp-row-tint">
+            {rows.length === 0 || (rows.length === 1 && insideValue > 0)
+              ? 'Add Quantity, Value, Serial Number…'
+              : 'Edit Details'}
+          </span>
+        </span>
+      </button>
+    </Group>
+  );
+};
 
 export const pathOf = (item, allItems) => {
   const out = [];
@@ -58,6 +110,11 @@ const ItemInspector = ({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [tagsText, setTagsText] = useState('');
+  const [qtyText, setQtyText] = useState('');
+  const [valueText, setValueText] = useState('');
+  const [purchasedOn, setPurchasedOn] = useState('');
+  const [serial, setSerial] = useState('');
+  const [warrantyUntil, setWarrantyUntil] = useState('');
   const [lendName, setLendName] = useState('');
   const [adding, setAdding] = useState(false);
   const [childName, setChildName] = useState('');
@@ -68,6 +125,11 @@ const ItemInspector = ({
     setName(item.name);
     setDescription(item.description || '');
     setTagsText((item.tags || []).join(', '));
+    setQtyText(quantityOf(item) > 1 ? String(item.quantity) : '');
+    setValueText(hasValue(item) ? item.value.toFixed(2) : '');
+    setPurchasedOn(cleanDate(item.purchasedOn) || '');
+    setSerial(item.serial || '');
+    setWarrantyUntil(cleanDate(item.warrantyUntil) || '');
   }, [item, editing]);
 
   useEffect(() => {
@@ -98,18 +160,21 @@ const ItemInspector = ({
     if (i.locationId != null) childCounts.set(i.locationId, (childCounts.get(i.locationId) || 0) + 1);
   }
 
+  // Saves only what changed; giving a photo item details makes it a real item.
   const save = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
     const tags = parseTags(tagsText);
-    const sameTags = JSON.stringify(tags) === JSON.stringify(item.tags || []);
-    if (trimmed !== item.name || description !== (item.description || '') || !sameTags) {
-      updateItem(item.id, { name: trimmed, description, tags, ...(item.draft ? { draft: false } : {}) });
-    } else if (item.draft) {
-      updateItem(item.id, { draft: false });
-    }
+    const fields = changedDetails(item, detailFields({ quantity: qtyText, value: valueText, purchasedOn, serial, warrantyUntil }));
+    if (trimmed !== item.name) fields.name = trimmed;
+    if (description !== (item.description || '')) fields.description = description;
+    if (JSON.stringify(tags) !== JSON.stringify(item.tags || [])) fields.tags = tags;
+    if (item.draft) fields.draft = false;
+    if (Object.keys(fields).length > 0) updateItem(item.id, fields);
     onEditingChange(false);
   };
+
+  const insideValue = children.length > 0 ? valueInside(item.id, allItems) : 0;
 
   const submitChild = (e) => {
     e.preventDefault();
@@ -186,6 +251,29 @@ const ItemInspector = ({
                 aria-label="Tags, separated by commas"
                 autoCapitalize="none"
               />
+            </div>
+            <h2 className="hp-group-header">Details</h2>
+            <div className="hp-group-body">
+              <FieldRow label="Quantity">
+                <input className="hp-row-field" inputMode="numeric" placeholder="1" aria-label="Quantity"
+                  value={qtyText} onChange={(e) => setQtyText(e.target.value.replace(/[^0-9]/g, ''))} />
+              </FieldRow>
+              <FieldRow label={Number(qtyText) > 1 ? 'Value Each' : 'Value'}>
+                <input className="hp-row-field" inputMode="decimal" placeholder="$0.00" aria-label="Value"
+                  value={valueText} onChange={(e) => setValueText(e.target.value)} />
+              </FieldRow>
+              <FieldRow label="Purchased">
+                <input className="hp-row-field" type="date" aria-label="Purchased"
+                  value={purchasedOn} onChange={(e) => setPurchasedOn(e.target.value)} />
+              </FieldRow>
+              <FieldRow label="Serial Number">
+                <input className="hp-row-field" placeholder="Optional" aria-label="Serial number" autoCapitalize="characters"
+                  value={serial} onChange={(e) => setSerial(e.target.value)} />
+              </FieldRow>
+              <FieldRow label="Warranty Until">
+                <input className="hp-row-field" type="date" aria-label="Warranty until"
+                  value={warrantyUntil} onChange={(e) => setWarrantyUntil(e.target.value)} />
+              </FieldRow>
             </div>
             <div className="hp-form-actions">
               <button type="button" className="hp-btn" onClick={() => onEditingChange(false)}>Cancel</button>
@@ -317,6 +405,8 @@ const ItemInspector = ({
           })}
         </Group>
       )}
+
+      {!editing && <DetailsGroup item={item} insideValue={insideValue} onEdit={() => onEditingChange(true)} />}
 
       {!editing && (
         <Group

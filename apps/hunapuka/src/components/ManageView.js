@@ -10,6 +10,7 @@ import LabelSheet from './LabelSheet';
 import SortSheet from './SortSheet';
 import BlankLabelsSheet from './BlankLabelsSheet';
 import LinkLabelSheet from './LinkLabelSheet';
+import BulkTagSheet from './BulkTagSheet';
 import { NavBar, BarButton, SearchField, Sheet, matchesQuery } from './ui';
 
 /**
@@ -32,6 +33,9 @@ const ManageView = ({
   deleteItem,
   addItem,
   addItems,
+  updateMany,
+  moveMany,
+  deleteMany,
   pendingLabel,
   onLabelDone,
   placeItem,
@@ -49,6 +53,11 @@ const ManageView = ({
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
   const [printingBlanks, setPrintingBlanks] = useState(false);
+  // Select mode: rows pick instead of open, and a bar acts on what is picked.
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
+  // Which bulk sheet is open: 'tag' | 'move' | 'delete'.
+  const [bulk, setBulk] = useState(null);
   // null when not arranging; { id } where id is a container id or null for root.
   const [arranging, setArranging] = useState(null);
 
@@ -98,6 +107,57 @@ const ManageView = ({
     }
     return ids;
   }, [focusItemId, items]);
+
+  const togglePick = useCallback((id) => {
+    setPicked(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const startPicking = () => {
+    closeSheet();
+    setPicked(new Set());
+    setPicking(true);
+  };
+
+  const stopPicking = useCallback(() => {
+    setPicking(false);
+    setPicked(new Set());
+    setBulk(null);
+  }, []);
+
+  // Escape leaves Select mode, unless a sheet is open to take it.
+  useEffect(() => {
+    if (!picking) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !document.querySelector('.hp-sheet')) stopPicking();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [picking, stopPicking]);
+
+  // Things picked that still exist (a delete or a reload can remove some).
+  const pickedItems = items.filter(i => picked.has(i.id));
+  const pickedIds = pickedItems.map(i => i.id);
+  const insidePicked = (() => {
+    if (bulk !== 'delete') return 0;
+    const seen = new Set(pickedIds);
+    let n = 0;
+    const stack = [...pickedIds];
+    while (stack.length) {
+      const id = stack.pop();
+      for (const i of items) {
+        if (i.locationId === id && !seen.has(i.id)) {
+          seen.add(i.id);
+          n += 1;
+          stack.push(i.id);
+        }
+      }
+    }
+    return n;
+  })();
 
   const rootItems = items
     .filter(item => item.locationId === null)
@@ -206,12 +266,28 @@ const ManageView = ({
     );
   }
 
+  const n = pickedItems.length;
+
   return (
     <>
       <NavBar
-        title="Inventory"
-        trailing={
+        title={picking ? (n > 0 ? `${n} Selected` : 'Select Items') : 'Inventory'}
+        leading={picking && q && results.length > 0 ? (
+          <BarButton
+            label={results.every(r => picked.has(r.id)) ? 'Deselect All' : 'Select All'}
+            onClick={() => setPicked(prev => {
+              const all = results.every(r => prev.has(r.id));
+              const next = new Set(prev);
+              for (const r of results) { if (all) next.delete(r.id); else next.add(r.id); }
+              return next;
+            })}
+          />
+        ) : null}
+        trailing={picking ? (
+          <BarButton label="Done" prominent onClick={stopPicking} />
+        ) : (
           <>
+            <BarButton label="Select" onClick={startPicking} disabled={items.length === 0} />
             <BarButton
               icon="fas fa-qrcode"
               title="Print blank labels"
@@ -224,7 +300,7 @@ const ManageView = ({
             />
             <BarButton icon="fas fa-plus" title="New item (N)" onClick={() => setCreating(true)} />
           </>
-        }
+        )}
       >
         <div className="hp-manage-search">
           <SearchField value={query} onChange={setQuery} placeholder={`Search ${items.length} items`} />
@@ -236,7 +312,14 @@ const ManageView = ({
       <div className={`hp-manage${inspectorPane ? ' has-pane' : ''}`}>
         <div className="hp-manage-main">
           {q ? (
-            <SearchResults results={results} allItems={items} onSelect={reveal} />
+            <SearchResults
+              results={results}
+              allItems={items}
+              onSelect={reveal}
+              picking={picking}
+              picked={picked}
+              onPick={togglePick}
+            />
           ) : rootItems.length === 0 ? (
             <div className="hp-empty">
               <i className="fas fa-box-open" aria-hidden="true"></i>
@@ -262,11 +345,27 @@ const ManageView = ({
                   onError={onError}
                   focusItemId={focusItemId}
                   focusAncestorIds={focusAncestorIds}
+                  picking={picking}
+                  picked={picked}
+                  onPick={togglePick}
                 />
               ))}
             </RootDropZone>
           )}
-          {!q && rootItems.length > 0 && (
+          {picking && (
+            <div className="hp-pickbar" role="toolbar" aria-label="Act on selected items">
+              <button type="button" className="hp-pickbar-btn" disabled={n === 0} onClick={() => setBulk('tag')}>
+                <i className="fas fa-hashtag" aria-hidden="true"></i><span>Tag</span>
+              </button>
+              <button type="button" className="hp-pickbar-btn" disabled={n === 0} onClick={() => setBulk('move')}>
+                <i className="fas fa-arrow-right-arrow-left" aria-hidden="true"></i><span>Move</span>
+              </button>
+              <button type="button" className="hp-pickbar-btn is-danger" disabled={n === 0} onClick={() => setBulk('delete')}>
+                <i className="fas fa-trash" aria-hidden="true"></i><span>Delete</span>
+              </button>
+            </div>
+          )}
+          {!q && rootItems.length > 0 && !picking && (
             <p className="hp-hint">
               Drag a row onto another to put it inside; drag it to empty space to move it to the top level.
             </p>
@@ -309,6 +408,48 @@ const ManageView = ({
       />
 
       <BlankLabelsSheet open={printingBlanks} onClose={() => setPrintingBlanks(false)} />
+
+      <BulkTagSheet
+        open={bulk === 'tag' && n > 0}
+        items={pickedItems}
+        onApply={async (updates) => { setBulk(null); await updateMany(updates); }}
+        onClose={() => setBulk(null)}
+      />
+
+      <MoveSheet
+        open={bulk === 'move' && n > 0}
+        item={null}
+        movingIds={pickedIds}
+        items={items}
+        onMoveMany={(ids, target) => { moveMany(ids, target); setBulk(null); }}
+        onClose={() => setBulk(null)}
+      />
+
+      <Sheet
+        open={bulk === 'delete' && n > 0}
+        onClose={() => setBulk(null)}
+        title={`Delete ${n} Item${n === 1 ? '' : 's'}?`}
+        leading={<BarButton label="Cancel" onClick={() => setBulk(null)} />}
+      >
+        <div className="hp-group">
+          <p className="hp-confirm-text">
+            {insidePicked > 0
+              ? `This also deletes the ${insidePicked} thing${insidePicked === 1 ? '' : 's'} inside them, and their photos in your Google Drive. It can’t be undone.`
+              : 'Their photos in your Google Drive are deleted too. It can’t be undone.'}
+          </p>
+          <div className="hp-group-body">
+            <button
+              type="button"
+              className="hp-row is-link is-danger is-centered"
+              onClick={async () => { const ids = pickedIds; stopPicking(); await deleteMany(ids); }}
+            >
+              <span className="hp-row-title">
+                Delete {n + insidePicked} Item{n + insidePicked === 1 ? '' : 's'}
+              </span>
+            </button>
+          </div>
+        </div>
+      </Sheet>
 
       <LinkLabelSheet
         open={!!pendingLabel}
