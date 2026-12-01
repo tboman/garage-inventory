@@ -3,7 +3,7 @@ import TreeItem from './TreeItem';
 import RootDropZone from './RootDropZone';
 import SearchResults from './SearchResults';
 import PlacementEditor from './PlacementEditor';
-import ItemInspector from './ItemInspector';
+import ItemInspector, { ITEM_EDIT_FORM_ID } from './ItemInspector';
 import NewItemSheet from './NewItemSheet';
 import MoveSheet from './MoveSheet';
 import LabelSheet from './LabelSheet';
@@ -380,8 +380,12 @@ const ManageView = ({
           open={sheetOpen && !!selectedItem}
           onClose={closeSheet}
           title={editing ? 'Edit Item' : 'Details'}
-          leading={!editing && <BarButton label="Edit" onClick={() => setEditing(true)} />}
-          trailing={<BarButton label="Done" prominent onClick={closeSheet} />}
+          leading={editing
+            ? <BarButton label="Cancel" onClick={() => setEditing(false)} />
+            : <BarButton label="Edit" onClick={() => setEditing(true)} />}
+          trailing={editing
+            ? <BarButton label="Save" prominent type="submit" form={ITEM_EDIT_FORM_ID} />
+            : <BarButton label="Done" prominent onClick={closeSheet} />}
           size="lg"
         >
           {inspector}

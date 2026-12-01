@@ -79,6 +79,9 @@ const sellOnStorageLoot = (item) => {
   window.open(`https://storageloot.shop/import?${params.toString()}`, '_blank', 'noopener');
 };
 
+/** The edit form's id, so a sheet's bar button can submit it from outside. */
+export const ITEM_EDIT_FORM_ID = 'hp-item-edit-form';
+
 /**
  * Everything you can see and do with one item. A pane beside the tree on wide
  * screens, the body of a sheet on phones. `editing` is owned by the caller so
@@ -225,7 +228,7 @@ const ItemInspector = ({
 
       <div className="hp-inspector-head">
         {editing ? (
-          <form className="hp-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <form id={ITEM_EDIT_FORM_ID} className="hp-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
             <div className="hp-group-body">
               <input
                 className="hp-field"

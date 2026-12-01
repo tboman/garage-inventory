@@ -128,3 +128,26 @@ test('Select mode tags everything picked', async () => {
     { id: 'h', fields: { tags: ['tools'] } },
   ]));
 });
+
+test('on a phone, editing an item puts Cancel and Save in the sheet bar', async () => {
+  const updateItem = jest.fn();
+  renderManage({ updateItem });
+  fireEvent.click(row('Hose'));
+  const sheet = screen.getByRole('dialog', { name: 'Details' });
+  expect(within(sheet).getByRole('button', { name: 'Done' })).toBeTruthy();
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Edit' }));
+
+  const editSheet = screen.getByRole('dialog', { name: 'Edit Item' });
+  expect(within(editSheet).queryByRole('button', { name: 'Done' })).toBeNull();
+  const [barSave, formSave] = within(editSheet).getAllByRole('button', { name: 'Save' });
+  expect(barSave.getAttribute('form')).toBe(formSave.form.id);
+
+  fireEvent.change(within(editSheet).getByDisplayValue('Hose'), { target: { value: 'Garden hose' } });
+  fireEvent.click(barSave);
+  await waitFor(() => expect(updateItem).toHaveBeenCalledWith('h', { name: 'Garden hose' }));
+  expect(screen.getByRole('dialog', { name: 'Details' })).toBeTruthy();
+
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Details' })).getByRole('button', { name: 'Edit' }));
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit Item' })).getAllByRole('button', { name: 'Cancel' })[0]);
+  expect(screen.getByRole('dialog', { name: 'Details' })).toBeTruthy();
+});
