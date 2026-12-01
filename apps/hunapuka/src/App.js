@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 import { DndProvider } from 'react-dnd';
@@ -12,6 +12,8 @@ import SharingSection from './components/SharingSection';
 import { Sidebar, TabBar } from './components/Shell';
 import { titleOf } from './components/ui';
 import { hasValidGoogleToken, subscribeGoogleToken, getGoogleAccessToken } from './googleToken';
+import { autoNameEnabled, suggestFromPhoto } from './photoSuggest';
+import { getPhotoBlob } from './components/DriveImage';
 import { useAuth } from './contexts/AuthContext';
 import useMediaQuery, { WIDE, XWIDE } from './useMediaQuery';
 import useTheme from './useTheme';
@@ -183,6 +185,30 @@ function App() {
     return Array.from({ length: count }, (_, k) => `${base}${n + k + 1}`);
   };
 
+  // The latest items, for work that finishes after the render that started it.
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  // Gives a new photo item the name, notes and tags Cloud Vision suggests,
+  // unless it has been renamed or sorted meanwhile. It stays a photo item, so
+  // the suggestion is checked when sorting. Any failure keeps "… photo N".
+  const nameFromPhoto = async (itemId, autoName, blob, locationId) => {
+    try {
+      const place = locationId ? itemsRef.current.find(i => i.id === locationId) : null;
+      const suggestion = await suggestFromPhoto(blob, place ? place.name : '');
+      if (!suggestion.name) return;
+      const current = itemsRef.current.find(i => i.id === itemId);
+      if (!current || !current.draft || current.name !== autoName) return;
+      const fields = { name: suggestion.name };
+      if (!current.description && suggestion.description) fields.description = suggestion.description;
+      if ((!current.tags || current.tags.length === 0) && suggestion.tags.length > 0) fields.tags = suggestion.tags;
+      setItems(prev => prev.map(i => (i.id === itemId ? { ...i, ...fields } : i)));
+      await apiUpdateItem(itemId, fields);
+    } catch (err) {
+      console.warn('Photo naming skipped:', err.code || err.message);
+    }
+  };
+
   // Uploads each file to Drive and adds it as a photo item, one at a time so
   // a phone on a weak connection is not asked to send them all at once.
   const addPhotoItems = async (files, locationId, onProgress) => {
@@ -193,7 +219,11 @@ function App() {
       try {
         const { path } = await uploadPhoto(files[k]);
         const item = await addItem({ name: names[k], locationId, description: '', photos: [path], draft: true });
-        if (item) created.push(item);
+        if (item) {
+          created.push(item);
+          // Not awaited: the next photo uploads while this one is being named.
+          if (autoNameEnabled()) nameFromPhoto(item.id, names[k], files[k], locationId);
+        }
       } catch (err) {
         setError(`Failed to add photo: ${err.message}`);
         break;
@@ -216,6 +246,11 @@ function App() {
         ...prev.map(i => (i.id === fromId ? { ...i, photos: (i.photos || []).filter(ph => ph !== photoPath) } : i)),
         created,
       ]);
+      if (autoNameEnabled()) {
+        getPhotoBlob(photoPath)
+          .then(blob => nameFromPhoto(created.id, name, blob, fromId))
+          .catch(err => console.warn('Photo naming skipped:', err.message));
+      }
       return created;
     } catch (err) {
       setError(`Failed to make an item from that photo: ${err.message}`);

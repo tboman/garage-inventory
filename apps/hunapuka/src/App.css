@@ -2157,6 +2157,12 @@ label.hp-row { cursor: pointer; }
 
 .hp-sort-spacer { flex: 1; }
 
+.hp-sort-note {
+  margin: 10px 4px 0;
+  font-size: var(--hp-fs-foot);
+  color: var(--hp-label-2);
+}
+
 /* ---------- Photo placeholders (no Google token) ---------- */
 .hp-photo-signin,
 .hp-photo-missing {

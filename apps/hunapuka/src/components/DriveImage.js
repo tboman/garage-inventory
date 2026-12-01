@@ -5,6 +5,30 @@ import { getCachedGoogleToken, subscribeGoogleToken, getGoogleAccessToken, clear
 const blobCache = new Map();
 
 /**
+ * The bytes of a photo, for sending a copy elsewhere (photo naming). Uses the
+ * copy already loaded on screen when there is one. Throws when the photo is in
+ * Drive and there is no Google token; it never opens a sign-in popup.
+ */
+export async function getPhotoBlob(src) {
+  const fileId = src ? extractFileIdFromUrl(src) : null;
+  if (!fileId) {
+    const res = await fetch(src);
+    if (!res.ok) throw new Error(String(res.status));
+    return res.blob();
+  }
+  if (blobCache.has(fileId)) return (await fetch(blobCache.get(fileId))).blob();
+  const token = getCachedGoogleToken();
+  if (!token) throw new Error('Sign in with Google to use this photo.');
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  const blob = await res.blob();
+  blobCache.set(fileId, URL.createObjectURL(blob));
+  return blob;
+}
+
+/**
  * Stands in for a photo while there is no Google token. Tapping it signs in;
  * the new token then reloads every photo on screen at once. It sits inside
  * cards and tiles that open things when clicked, so it keeps the click to

@@ -72,6 +72,9 @@ Do **not** add buymywedding's functions or rules to the root `firebase.json` —
 
 Firestore rules (`firestore.rules`) are the contract between the layers: items and integrations are per-user and private; `listings` and `groups` are world-readable but write-gated to their `sellerId`/`ownerId`. StorageLoot `conversations` (and their `messages`) are readable only by their two `participants`, and `listings/{id}/marketplaces/{platform}` only by the listing's seller (see "StorageLoot messages" below). StorageLoot guests (custom-token sign-ins) may use conversations and nothing else. `mcp_clients`, `auth_sessions`, `mcp_refresh_tokens`, and `integration_tokens` are closed to all client access — only server-side admin SDK may read/write them.
 
+### Hunapuka photo naming (Cloud Vision)
+New photo items in Hunapuka can be named from the photo. The app shrinks the photo to about 1000px and sends it to the `suggestItemName` callable (`functions/src/suggestItemName.js`), which calls Google Cloud Vision (labels, web best guess, text) as the function's own service account (no API key; the Vision API must be enabled on `hunapuka-34ce6`). `visionSuggest.js` turns the answer into name, notes and tags, and is unit-tested. Usage is counted per month in `vision_usage/{YYYY-MM}` (and `/users/{uid}`), closed to clients by the rules' default deny, and refused past `MONTHLY_PHOTO_LIMIT` so it stays within Vision's free 1,000 photos a month. People turn it off with the Suggest Names switch in the add sheet (`hp-auto-name` in localStorage).
+
 ### MCP server: personas + OIDC
 `services/mcp` is multi-tenant by **hostname**. Each request's `Host` header is resolved by `personaMiddleware` (`src/util/persona.ts`) into one of the personas in `src/personas.ts`:
 

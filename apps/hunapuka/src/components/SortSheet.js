@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import DriveImage from './DriveImage';
+import DriveImage, { getPhotoBlob } from './DriveImage';
+import { suggestFromPhoto, suggestErrorMessage } from '../photoSuggest';
 import { Sheet, BarButton, titleOf, parseTags } from './ui';
 
 /**
@@ -16,6 +17,10 @@ const SortSheet = ({ open, items, locationId, startId, updateItem, deleteItem, o
   const [description, setDescription] = useState('');
   const [tagsText, setTagsText] = useState('');
   const nameRef = useRef(null);
+  // Which item is on screen now, so a suggestion that returns late is dropped.
+  const shownIdRef = useRef(null);
+  // null, 'busy', or a message after a failed or empty suggestion.
+  const [suggestState, setSuggestState] = useState(null);
 
   const place = locationId ? items.find(i => i.id === locationId) : null;
 
@@ -40,6 +45,7 @@ const SortSheet = ({ open, items, locationId, startId, updateItem, deleteItem, o
     setName(current.name);
     setDescription(current.description || '');
     setTagsText((current.tags || []).join(', '));
+    setSuggestState(null);
     const t = setTimeout(() => {
       if (nameRef.current) {
         nameRef.current.focus();
@@ -81,6 +87,31 @@ const SortSheet = ({ open, items, locationId, startId, updateItem, deleteItem, o
     deleteItem(current.id);
     nextAfter(current.id);
   };
+
+  // Fills in what Cloud Vision sees: the name always (it was asked for), notes
+  // only when empty, and its tags added to any already typed.
+  const suggest = async () => {
+    if (!current || !current.photos || !current.photos[0] || suggestState === 'busy') return;
+    const forId = current.id;
+    setSuggestState('busy');
+    try {
+      const blob = await getPhotoBlob(current.photos[0]);
+      const s = await suggestFromPhoto(blob, place ? place.name : '');
+      if (forId !== shownIdRef.current) return;
+      if (!s.name) {
+        setSuggestState('Nothing recognisable in this photo.');
+        return;
+      }
+      setName(s.name);
+      setDescription(d => d.trim() ? d : s.description);
+      setTagsText(t => parseTags([t, ...s.tags].join(',')).join(', '));
+      setSuggestState(null);
+    } catch (err) {
+      setSuggestState(err.code ? suggestErrorMessage(err) : err.message);
+    }
+  };
+
+  shownIdRef.current = current ? current.id : null;
 
   const position = current ? queue.findIndex(i => i.id === current.id) + 1 : 0;
   const allDone = !current;
@@ -147,11 +178,19 @@ const SortSheet = ({ open, items, locationId, startId, updateItem, deleteItem, o
                 autoCapitalize="none"
               />
             </div>
+            {typeof suggestState === 'string' && suggestState !== 'busy' && (
+              <p className="hp-sort-note" role="status">{suggestState}</p>
+            )}
             <div className="hp-sort-actions">
               <button type="button" className="hp-btn is-plain is-danger" onClick={remove}>
                 <i className="fas fa-trash" aria-hidden="true"></i> Delete
               </button>
               <span className="hp-sort-spacer" />
+              {current.photos && current.photos[0] && (
+                <button type="button" className="hp-btn" onClick={suggest} disabled={suggestState === 'busy'} title="Suggest a name from the photo with Google Cloud Vision">
+                  <i className={suggestState === 'busy' ? 'fas fa-circle-notch fa-spin' : 'fas fa-wand-magic-sparkles'} aria-hidden="true"></i> Suggest
+                </button>
+              )}
               {queue.length > 1 && <button type="button" className="hp-btn" onClick={skip}>Skip</button>}
               <button type="submit" className="hp-btn is-filled" disabled={!name.trim()}>Save &amp; Next</button>
             </div>

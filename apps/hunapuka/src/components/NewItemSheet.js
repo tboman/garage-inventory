@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Sheet, BarButton, titleOf, parseTags } from './ui';
+import { Sheet, BarButton, Switch, IconTile, titleOf, parseTags } from './ui';
+import { autoNameEnabled, setAutoNameEnabled } from '../photoSuggest';
 
 const indentedOptions = (items, parentId = null, indent = 0) => {
   const out = [];
@@ -29,6 +30,7 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddPho
   const [saving, setSaving] = useState(false);
   const [added, setAdded] = useState(0);
   const [progress, setProgress] = useState(null); // { done, total } while uploading
+  const [autoName, setAutoName] = useState(autoNameEnabled);
   const nameRef = useRef(null);
   const cameraRef = useRef(null);
   const libraryRef = useRef(null);
@@ -101,10 +103,21 @@ const NewItemSheet = ({ open, onClose, items, defaultLocationId, onAdd, onAddPho
             )}
           </div>
         )}
+        <label className="hp-row">
+          <IconTile icon="fas fa-wand-magic-sparkles" tint="purple" size="sm" />
+          <span className="hp-row-text"><span className="hp-row-title">Suggest Names</span></span>
+          <Switch
+            checked={autoName}
+            onChange={(on) => { setAutoName(on); setAutoNameEnabled(on); }}
+            label="Suggest names from photos"
+          />
+        </label>
       </div>
       <p className="hp-group-footer">
-        Each photo becomes a photo item with a name like “{place ? place.name : 'Photo'} photo 1”. Give them real
-        names, notes and tags later from the place’s details.
+        Each photo becomes a photo item you can give real details later.{' '}
+        {autoName
+          ? 'A small copy is sent to Google Cloud Vision to suggest a name, tags and any printed text; Google does not keep it or train on it. The original stays only in your Drive.'
+          : `Names are like “${place ? place.name : 'Photo'} photo 1”.`}
       </p>
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={takePhotos} hidden />
       <input ref={libraryRef} type="file" accept="image/*" multiple onChange={takePhotos} hidden />
