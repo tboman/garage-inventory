@@ -2,7 +2,7 @@ import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 const LoginScreen = () => {
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, signInError } = useAuth();
 
   return (
     <div className="hp-login">
@@ -18,6 +18,7 @@ const LoginScreen = () => {
         <button type="button" className="hp-btn is-filled is-large" onClick={signInWithGoogle}>
           <i className="fab fa-google" aria-hidden="true"></i> Continue with Google
         </button>
+        {signInError && <p className="hp-login-error" role="alert">{signInError}</p>}
       </div>
     </div>
   );

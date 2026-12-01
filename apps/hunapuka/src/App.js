@@ -56,7 +56,7 @@ const Spinner = ({ label }) => (
 );
 
 function App() {
-  const { user, authLoading, logOut } = useAuth();
+  const { user, authLoading, logOut, signInError, clearSignInError } = useAuth();
   const isWide = useMediaQuery(WIDE);
   const isXWide = useMediaQuery(XWIDE);
   const { preference: themePreference, setPreference: setThemePreference, theme } = useTheme();
@@ -65,6 +65,14 @@ function App() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // A Drive reconnect on a phone goes to Google and back; say so if it failed.
+  useEffect(() => {
+    if (user && signInError) {
+      setError(signInError);
+      clearSignInError();
+    }
+  }, [user, signInError, clearSignInError]);
   const [focusItemId, setFocusItemId] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('id') || null;
@@ -408,7 +416,7 @@ function App() {
   const reconnectDrive = async () => {
     setReconnecting(true);
     try {
-      await getGoogleAccessToken();
+      await getGoogleAccessToken({ mayLeavePage: true });
       setDriveConnected(hasValidGoogleToken());
     } catch (err) {
       setError(`Could not connect Google Drive: ${err.message}`);

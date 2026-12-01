@@ -46,7 +46,8 @@ const SignInPlaceholder = ({ className, style }) => {
     setFailed(false);
     try {
       // Called straight from the click, so the browser lets the popup open.
-      await getGoogleAccessToken();
+      // On phones this goes to Google and back instead.
+      await getGoogleAccessToken({ mayLeavePage: true });
     } catch {
       setFailed(true);
     } finally {

@@ -1,4 +1,4 @@
-import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 
 const TOKEN_KEY = 'google_access_token';
@@ -51,13 +51,68 @@ export function hasValidGoogleToken() {
 }
 
 /**
- * Opens a Google sign-in popup when there is no usable cached token. Only call
- * this from something the user actually clicked — a popup with no user gesture
- * behind it gets blocked. Rendering never calls this; the reconnect banner does.
+ * Phones sign in by sending the whole page to Google and back, not with a
+ * popup. On Android, Google's return to hunapuka.com/__/auth/handler can land
+ * in the installed app's window instead of the popup, where the state the
+ * popup saved does not exist, and sign-in fails with "missing initial state".
+ * Firebase recommends redirects on mobile for the same reason.
  */
-export async function getGoogleAccessToken() {
+export function signsInByRedirect() {
+  if (typeof window === 'undefined') return false;
+  const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
+  return standalone || /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent || '');
+}
+
+export class GoogleSignInNeededError extends Error {
+  constructor() {
+    super('Google Drive needs you to sign in again. Tap Reconnect, then try again.');
+    this.name = 'GoogleSignInNeededError';
+  }
+}
+
+/**
+ * Signs in with Google, by popup on computers and by redirect on phones. A
+ * redirect leaves the page, so the returned promise never settles there; the
+ * result is picked up by finishRedirectSignIn when the app loads again.
+ */
+export async function signInWithGoogleAccount() {
+  if (signsInByRedirect()) {
+    await signInWithRedirect(auth, googleProvider);
+    return new Promise(() => {});
+  }
+  const result = await signInWithPopup(auth, googleProvider);
+  storeGoogleToken(GoogleAuthProvider.credentialFromResult(result));
+  return result;
+}
+
+/**
+ * Keeps the Drive token from a redirect sign-in. Call once when the app
+ * starts; resolves to nothing when the page was not opened by a redirect.
+ */
+export async function finishRedirectSignIn() {
+  const result = await getRedirectResult(auth);
+  if (result) storeGoogleToken(GoogleAuthProvider.credentialFromResult(result));
+}
+
+/**
+ * Returns a Google token for Drive, signing in when there is no usable cached
+ * one. Only call this from something the user actually clicked: a popup with no
+ * user gesture behind it gets blocked. Rendering never calls this.
+ *
+ * On phones, signing in leaves the page. Pass `mayLeavePage: true` only where
+ * that loses nothing (a sign-in button); elsewhere, such as in the middle of an
+ * upload, a missing token throws GoogleSignInNeededError instead.
+ */
+export async function getGoogleAccessToken({ mayLeavePage = false } = {}) {
   const cached = getCachedGoogleToken();
   if (cached) return cached;
+
+  if (signsInByRedirect()) {
+    if (!mayLeavePage) throw new GoogleSignInNeededError();
+    await signInWithRedirect(auth, googleProvider);
+    return new Promise(() => {});
+  }
 
   if (!pendingSignIn) {
     pendingSignIn = signInWithPopup(auth, googleProvider)

@@ -1823,6 +1823,7 @@ body.hp-body {
 
 .hp-login h1 { margin: 0 0 6px; font-size: 34px; font-weight: 700; letter-spacing: 0.01em; }
 .hp-login p { margin: 0 0 32px; color: var(--hp-label-2); font-size: 17px; }
+.hp-login p.hp-login-error { margin: 16px 0 0; color: var(--hp-red, #ff3b30); font-size: 15px; }
 
 .hp-login-points {
   display: flex;
