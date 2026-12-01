@@ -173,3 +173,17 @@ test('Add List on a place adds a typed list inside it', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Items' })).toBeNull());
   expect(screen.getByRole('dialog', { name: 'Details' })).toBeTruthy();
 });
+
+test('the tree opens two levels on load, so boxes at the third show but stay shut', () => {
+  renderManage({
+    items: [
+      ...items,
+      { id: 'p', name: 'Paper bag', locationId: 's', order: 0 },
+      { id: 'r', name: 'Receipts', locationId: 'p', order: 0 },
+    ],
+  });
+  expect(row('Garage').getAttribute('aria-expanded')).toBe('true');
+  expect(row('Winter bin').getAttribute('aria-expanded')).toBe('true');
+  expect(row('Scarves').getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByText('Paper bag')).toBeNull();
+});

@@ -10,9 +10,10 @@ const ItemTypes = { ITEM: 'item' };
 const RECENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 
 // Containers shallower than this open on load, so the shape of the inventory is
-// visible without unfolding everything: depth 0, 1 and 2 expand, revealing
-// items down to depth 3.
-const INITIAL_EXPAND_DEPTH = 3;
+// visible without unfolding everything: top-level places and what is directly
+// in them expand (Garage › Spring cleaning), so a box inside those shows but
+// stays shut (Paper bag).
+const INITIAL_EXPAND_DEPTH = 2;
 
 /**
  * One row of the inventory outline. Clicking a row selects it (the inspector
