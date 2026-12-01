@@ -1763,6 +1763,15 @@ body.hp-body {
   padding: 0 18px;
 }
 
+.photo-lightbox-close {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  z-index: 2;
+}
+
+.photo-lightbox-spacer { width: 38px; flex: none; }
+
 .photo-lightbox-count {
   padding: 4px 12px;
   border-radius: 999px;

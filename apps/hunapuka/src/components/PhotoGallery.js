@@ -93,7 +93,7 @@ const PhotoGallery = ({ item, onPhotoRemoved, onError, onSplit }) => {
               <button type="button" className="hp-glassbtn is-danger" onClick={() => handleDelete(photos[enlarged])} title="Remove photo">
                 <i className="fas fa-trash" aria-hidden="true"></i>
               </button>
-            ) : <span />}
+            ) : <span className="photo-lightbox-spacer" aria-hidden="true" />}
             <span className="photo-lightbox-mid">
               {many && <span className="photo-lightbox-count">{enlarged + 1} of {count}</span>}
               {onSplit && !item.draft && (
@@ -107,10 +107,19 @@ const PhotoGallery = ({ item, onPhotoRemoved, onError, onSplit }) => {
                 </button>
               )}
             </span>
-            <button type="button" className="hp-glassbtn" onClick={() => setEnlarged(null)} title="Close (Esc)">
-              <i className="fas fa-xmark" aria-hidden="true"></i>
-            </button>
+            {/* Keeps the middle centred now that Close sits at the top. */}
+            <span className="photo-lightbox-spacer" aria-hidden="true" />
           </div>
+
+          <button
+            type="button"
+            className="hp-glassbtn photo-lightbox-close"
+            onClick={(e) => { e.stopPropagation(); setEnlarged(null); }}
+            title="Close (Esc)"
+            aria-label="Close photo"
+          >
+            <i className="fas fa-xmark" aria-hidden="true"></i>
+          </button>
 
           {many && (
             <>
