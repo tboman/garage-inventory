@@ -21,6 +21,7 @@
   --hp-indigo: #5856d6;
   --hp-yellow: #ffcc00;
   --hp-tint: var(--hp-blue);
+  /* A brand's accent replaces the blue; see src/brands.js. */
 
   --hp-bg: #f2f2f7;               /* systemGroupedBackground */
   --hp-cell: #ffffff;             /* secondarySystemGroupedBackground */
@@ -2426,3 +2427,8 @@ label.hp-row { cursor: pointer; }
   body.hp-printing-report .hp-report-print * { visibility: visible !important; }
   .hp-report-print .hp-report { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---------- Brands (src/brands.js sets these on <html>) ---------- */
+
+:root[data-brand] { --hp-tint: var(--hp-brand-light, var(--hp-blue)); }
+:root[data-brand][data-theme="dark"] { --hp-tint: var(--hp-brand-dark, var(--hp-blue)); }

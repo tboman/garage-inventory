@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Sheet, BarButton } from './ui';
 import { pathOf } from './ItemInspector';
 import { formatLabelCode } from '../labelCodes';
+import { BRAND } from '../brands';
 
 // The link a label points at. Opening it signs you in if needed and selects
 // the item, so scanning a box with the phone camera shows what is in it.
@@ -87,7 +88,7 @@ const LabelSheet = ({ open, item, items, onClose, onRemoveLabel, onPrintBlanks }
         </div>
         <p className="hp-group-footer">
           Stick it on the {contents > 0 ? 'box' : 'item'}. Scanning it with a phone camera opens it in
-          HunaPuka once you are signed in. The code holds only a link, never the contents.
+          {BRAND.name} once you are signed in. The code holds only a link, never the contents.
         </p>
       </div>
 

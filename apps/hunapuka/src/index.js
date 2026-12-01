@@ -5,6 +5,10 @@ import App from './App';
 import AgentAuthorizePage from './components/AgentAuthorizePage';
 import AgentDevicePage from './components/AgentDevicePage';
 import { AuthProvider } from './contexts/AuthContext';
+import { applyBrand } from './brands';
+
+// The address picks the brand; it goes on the page before the first render.
+applyBrand();
 
 // A personal AI agent sends people to one of these to approve access to their
 // inventory: /oauth/authorize by redirect, or /device with a code to type.

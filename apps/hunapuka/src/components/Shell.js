@@ -1,6 +1,7 @@
 import React from 'react';
 import { Avatar, IconTile, Segmented, tintFor } from './ui';
 import { THEME_OPTIONS } from '../useTheme';
+import { BRAND } from '../brands';
 
 const TABS = [
   { view: 'browse', label: 'Browse', icon: 'fas fa-images' },
@@ -52,8 +53,8 @@ export const Sidebar = ({
 }) => (
   <aside className="hp-sidebar" aria-label="Navigation">
     <div className="hp-sidebar-brand">
-      <img src="/favicon.svg" alt="" width="28" height="28" />
-      <span>HunaPuka</span>
+      <img src={BRAND.icon} alt="" width="28" height="28" />
+      <span>{BRAND.name}</span>
     </div>
 
     <div className="hp-sidebar-scroll">

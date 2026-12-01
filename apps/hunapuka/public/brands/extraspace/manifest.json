@@ -1,0 +1,17 @@
+{
+  "short_name": "Storage",
+  "name": "Storage Organizer",
+  "icons": [
+    {
+      "src": "/brands/extraspace/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#f2f2f7",
+  "background_color": "#f2f2f7",
+  "scope": "/"
+}

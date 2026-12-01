@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import DriveImage from './DriveImage';
 import { Sheet, BarButton, Switch } from './ui';
 import { indentedOptions } from './NewItemSheet';
+import { BRAND } from '../brands';
 import {
   outlineOf, hasValue, quantityOf, totalValueOf, formatMoney, formatDay, cleanDate, warrantyText,
 } from '../itemFields';
@@ -127,7 +128,7 @@ const Report = ({ report, title, ownerName, withPhotos, asOf }) => (
     ))}
 
     <footer className="hp-report-foot">
-      Values are the owner’s own records. Made with HunaPuka.
+      Values are the owner’s own records. Made with {BRAND.name}.
     </footer>
   </article>
 );

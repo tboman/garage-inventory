@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import { Sheet, BarButton, Segmented, Switch } from './ui';
 import { LAYOUTS, newLabelCodes, formatLabelCode, labelLink } from '../labelCodes';
+import { BRAND } from '../brands';
 
 // Lengths are in inches. Printed pages use real inches; the preview uses the
 // same numbers as a share of its own width, so it is the page scaled down.
@@ -26,7 +27,7 @@ const Label = ({ layout, code, svg, cutLines, u }) => {
         dangerouslySetInnerHTML={{ __html: svg || '' }}
       />
       <div className="hp-blank-text">
-        <div className="hp-blank-brand" style={{ fontSize: u(large ? 0.13 : 0.085) }}>HunaPuka</div>
+        <div className="hp-blank-brand" style={{ fontSize: u(large ? 0.13 : 0.085) }}>{BRAND.name}</div>
         <div className="hp-blank-code" style={{ fontSize: u(large ? 0.26 : 0.15) }}>{formatLabelCode(code)}</div>
         {large && (
           <div className="hp-blank-lines" aria-hidden="true">
