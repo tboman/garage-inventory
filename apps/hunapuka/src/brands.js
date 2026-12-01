@@ -10,7 +10,8 @@
  * To add a brand: add an entry with its hosts, put its icon and manifest in
  * public/brands/<id>/, connect the domain to the `hunapuka` Hosting site, add
  * it to Firebase Auth's authorized domains, and add
- * https://<host>/__/auth/handler to the Google sign-in client's redirect URIs.
+ * https://<host>/__/auth/handler and https://<host>/auth/google to the Google
+ * sign-in client's redirect URIs.
  */
 
 export const BRANDS = {

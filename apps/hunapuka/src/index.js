@@ -6,6 +6,11 @@ import AgentAuthorizePage from './components/AgentAuthorizePage';
 import AgentDevicePage from './components/AgentDevicePage';
 import { AuthProvider } from './contexts/AuthContext';
 import { applyBrand } from './brands';
+import { captureGoogleReturn } from './googleRedirect';
+
+// Back from Google's sign-in page on a phone: take the tokens off the address
+// and put back the page sign-in started from, before anything reads it.
+captureGoogleReturn();
 
 // The address picks the brand; it goes on the page before the first render.
 applyBrand();

@@ -1,5 +1,6 @@
-import { signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider } from 'firebase/auth';
+import { signInWithPopup, signInWithCredential, GoogleAuthProvider } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
+import { startGoogleSignIn, takeGoogleReturn } from './googleRedirect';
 
 const TOKEN_KEY = 'google_access_token';
 const EXPIRY_KEY = 'google_token_expiry';
@@ -23,26 +24,37 @@ function notify() {
   listeners.forEach(fn => fn());
 }
 
+// The token is shared by every tab (see storeGoogleToken), so one got in
+// another tab, such as the browser tab Android opens for Google's page next to
+// the installed app, reaches this one too.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === TOKEN_KEY || e.key === null) notify();
+  });
+}
+
 export function storeGoogleToken(credential) {
   if (!credential || !credential.accessToken) return;
   const token = credential.accessToken;
   // Google OAuth tokens are valid for ~1 hour; store expiry with 5-min buffer
   const expiry = Date.now() + 55 * 60 * 1000;
-  sessionStorage.setItem(TOKEN_KEY, token);
-  sessionStorage.setItem(EXPIRY_KEY, String(expiry));
+  // localStorage, not sessionStorage: on Android a phone sign-in can finish in
+  // a different tab from the one that started it.
+  localStorage.setItem(EXPIRY_KEY, String(expiry));
+  localStorage.setItem(TOKEN_KEY, token);
   notify();
 }
 
 export function clearGoogleToken() {
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(EXPIRY_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(EXPIRY_KEY);
   sessionStorage.removeItem('hunapuka_folder_id');
   notify();
 }
 
 export function getCachedGoogleToken() {
-  const token = sessionStorage.getItem(TOKEN_KEY);
-  const expiry = Number(sessionStorage.getItem(EXPIRY_KEY) || 0);
+  const token = localStorage.getItem(TOKEN_KEY);
+  const expiry = Number(localStorage.getItem(EXPIRY_KEY) || 0);
   return token && Date.now() < expiry ? token : null;
 }
 
@@ -52,10 +64,9 @@ export function hasValidGoogleToken() {
 
 /**
  * Phones sign in by sending the whole page to Google and back, not with a
- * popup. On Android, Google's return to hunapuka.com/__/auth/handler can land
- * in the installed app's window instead of the popup, where the state the
- * popup saved does not exist, and sign-in fails with "missing initial state".
- * Firebase recommends redirects on mobile for the same reason.
+ * popup, and not with Firebase's own redirect either: both keep their state in
+ * one tab's sessionStorage, and on Android Google's return can land in another
+ * tab, failing with "missing initial state". See googleRedirect.js.
  */
 export function signsInByRedirect() {
   if (typeof window === 'undefined') return false;
@@ -78,7 +89,7 @@ export class GoogleSignInNeededError extends Error {
  */
 export async function signInWithGoogleAccount() {
   if (signsInByRedirect()) {
-    await signInWithRedirect(auth, googleProvider);
+    startGoogleSignIn();
     return new Promise(() => {});
   }
   const result = await signInWithPopup(auth, googleProvider);
@@ -87,12 +98,17 @@ export async function signInWithGoogleAccount() {
 }
 
 /**
- * Keeps the Drive token from a redirect sign-in. Call once when the app
- * starts; resolves to nothing when the page was not opened by a redirect.
+ * Finishes a phone sign-in when Google has just sent the page back: signs in
+ * to Firebase with Google's tokens and keeps the Drive token. Call once when
+ * the app starts (captureGoogleReturn must have run before rendering);
+ * resolves to nothing otherwise, or when the person cancelled.
  */
 export async function finishRedirectSignIn() {
-  const result = await getRedirectResult(auth);
-  if (result) storeGoogleToken(GoogleAuthProvider.credentialFromResult(result));
+  const answer = takeGoogleReturn();
+  if (!answer || answer.cancelled) return;
+  if (answer.error) throw new Error(answer.error);
+  storeGoogleToken({ accessToken: answer.accessToken });
+  await signInWithCredential(auth, GoogleAuthProvider.credential(answer.idToken, answer.accessToken));
 }
 
 /**
@@ -110,7 +126,7 @@ export async function getGoogleAccessToken({ mayLeavePage = false } = {}) {
 
   if (signsInByRedirect()) {
     if (!mayLeavePage) throw new GoogleSignInNeededError();
-    await signInWithRedirect(auth, googleProvider);
+    startGoogleSignIn();
     return new Promise(() => {});
   }
 
