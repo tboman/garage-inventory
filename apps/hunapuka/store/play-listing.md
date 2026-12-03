@@ -109,6 +109,13 @@ and sharing with people the user chooses is the user's own action).
 6. **Play App Signing key:** Play re-signs the app with its own key. Copy its SHA-1 and SHA-256 from
    *Test and release → App integrity → App signing* and add both to Firebase as in step 3.
    Until then Google sign-in fails in builds installed from Play.
+   Its certificate is Google's (CN=Android, O=Google Inc.). To be sure you copied the right one, check the
+   copy Play installed on a phone (USB debugging on):
+   ```
+   adb pull $(adb shell pm path com.xentranet.hunapuka | head -1 | sed s/package://) base.apk
+   apksigner verify --print-certs base.apk
+   ```
+   For HunaPuka it is SHA-1 61:B6:22:7D:56:85:83:60:0B:D6:78:F3:4E:E3:7F:AE:CF:37:D1:14.
 7. **Closed testing:** personal developer accounts created after 13 Nov 2023 need a closed test with
    at least 12 testers opted in for 14 days in a row before applying for production.
 8. **Production:** apply for production access, then create a production release.
