@@ -82,11 +82,11 @@ test('only a picture uploaded here can be removed', async () => {
 
 test('Upgrade to Pro says whom to email', async () => {
   render(<SettingsSection user={user} onError={() => {}} onSignOut={() => {}} themePreference="system" onThemeChange={() => {}} />);
-  expect(screen.getByText('$5.99 a month')).toBeTruthy();
+  expect(screen.getByText('$2.99 a month')).toBeTruthy();
   expect(screen.queryByRole('status')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /Upgrade to Pro/ }));
-  expect(screen.getByRole('status').textContent).toBe('To upgrade, email hunapuka@biskopen.com for more information.');
-  expect(screen.getByRole('link', { name: 'hunapuka@biskopen.com' }).getAttribute('href')).toBe('mailto:hunapuka@biskopen.com?subject=HunaPuka%20Pro');
+  expect(screen.getByRole('status').textContent).toBe('To upgrade, email hunapuka@xentranet.com for more information.');
+  expect(screen.getByRole('link', { name: 'hunapuka@xentranet.com' }).getAttribute('href')).toBe('mailto:hunapuka@xentranet.com?subject=HunaPuka%20Pro');
   await screen.findByText('No agents are connected.');
 });
 

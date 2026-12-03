@@ -136,7 +136,7 @@ exports.deleteHunapukaAccount = onCall(
       return result;
     } catch (err) {
       console.error("deleteHunapukaAccount: failed", { uid, message: err.message });
-      throw new HttpsError("internal", "The account could not be fully deleted. Try again, or email hunapuka@biskopen.com.");
+      throw new HttpsError("internal", "The account could not be fully deleted. Try again, or email hunapuka@xentranet.com.");
     }
   },
 );

@@ -9,8 +9,8 @@ test('the privacy policy covers Drive photos, deletion and contact', () => {
   expect(screen.getByRole('heading', { name: 'Your photos and Google Drive' })).toBeTruthy();
   expect(screen.getAllByText(/Delete Account/).length).toBeGreaterThan(0);
   expect(screen.getByRole('link', { name: /Google\s+API Services User Data Policy/ })).toBeTruthy();
-  const mail = screen.getAllByRole('link', { name: 'hunapuka@biskopen.com' });
-  expect(mail[0].getAttribute('href')).toBe('mailto:hunapuka@biskopen.com');
+  const mail = screen.getAllByRole('link', { name: 'hunapuka@xentranet.com' });
+  expect(mail[0].getAttribute('href')).toBe('mailto:hunapuka@xentranet.com');
   expect(document.title).toBe('Privacy Policy · HunaPuka');
   expect(screen.getByText(/It is run by\s+XentraNET Solutions/)).toBeTruthy();
   expect(document.querySelector('address').textContent).toBe('XentraNET Solutions362 3rd AveSan Francisco, CA 94118');
