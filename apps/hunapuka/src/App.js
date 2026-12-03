@@ -6,6 +6,7 @@ import { HTML5Backend } from 'react-dnd-html5-backend';
 import { watchItems, onWriteError, fetchSharedWithMe, createItem, createItems, updateItems as apiUpdateItems, uploadPhoto, movePhotoToNewItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
 import ErrorAlert from './components/ErrorAlert';
 import LoginScreen from './components/LoginScreen';
+import { STATIC_HOME_SHOWN } from './staticHome';
 import BrowseMode from './components/BrowseMode';
 import ManageView from './components/ManageView';
 import SharingSection from './components/SharingSection';
@@ -688,6 +689,7 @@ function App() {
   }, [viewMode, browseAt, items]);
 
   if (authLoading) {
+    if (STATIC_HOME_SHOWN) return <LoginScreen themePreference={themePreference} onThemeChange={setThemePreference} />;
     return <div className="hp-app"><Spinner /></div>;
   }
 

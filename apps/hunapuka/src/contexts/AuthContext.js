@@ -10,6 +10,8 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
+const SIGNED_IN_KEY = 'hunapuka.signedIn';
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -24,6 +26,12 @@ export function AuthProvider({ children }) {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthLoading(false);
+      // public/index.html reads this before the app loads, to keep the
+      // prerendered home page out of sight of people who are signed in.
+      try {
+        if (firebaseUser) localStorage.setItem(SIGNED_IN_KEY, '1');
+        else localStorage.removeItem(SIGNED_IN_KEY);
+      } catch (e) { /* storage blocked */ }
     });
     return unsubscribe;
   }, []);
@@ -58,6 +66,7 @@ export function AuthProvider({ children }) {
     clearGoogleToken();
     await signOut(auth);
     await clearDeviceData(uid);
+    try { localStorage.removeItem(SIGNED_IN_KEY); } catch (e) { /* storage blocked */ }
     window.location.reload();
   };
 

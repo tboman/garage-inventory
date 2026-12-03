@@ -84,6 +84,8 @@ const DeleteAccountPage = () => {
       <footer className="hl-footer">
         <span>© {new Date().getFullYear()} {COMPANY}</span>
         <a href="/">Home</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
       </footer>
     </div>
   );

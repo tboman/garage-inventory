@@ -20,6 +20,20 @@
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       })();
     </script>
+    <style>.hp-no-static .hp-static { display: none; }</style>
+    <script>
+      // build/index.html carries the hunapuka.com home page as HTML
+      // (scripts/prerender-pages.js) for readers that don't run JavaScript. Hide
+      // it from everyone else until the app draws: partner brands, the Android
+      // app, and people who are signed in (AuthContext keeps hunapuka.signedIn).
+      // src/staticHome.js reads the same class.
+      (function () {
+        var show = /^(www\.)?hunapuka\.com$|^hunapuka-34ce6\.(web\.app|firebaseapp\.com)$/.test(location.hostname) &&
+          !/[?&]brand=/.test(location.search);
+        try { if (localStorage.getItem('hunapuka.signedIn')) show = false; } catch (e) {}
+        if (!show) document.documentElement.classList.add('hp-no-static');
+      })();
+    </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <meta
       name="description"

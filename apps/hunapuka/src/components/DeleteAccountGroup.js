@@ -42,7 +42,7 @@ const DeleteAccountGroup = ({ onDeleted }) => {
 
   return (
     <>
-      <Group footer={<>How HunaPuka handles your data: <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</>}>
+      <Group footer={<>How HunaPuka handles your data: <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>.</>}>
         <button type="button" className="hp-row is-link is-danger is-centered" onClick={() => setOpen(true)}>
           <span className="hp-row-title">Delete Account</span>
         </button>

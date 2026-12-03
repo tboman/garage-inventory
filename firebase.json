@@ -25,11 +25,12 @@
         { "source": "/api/**", "function": { "functionId": "poppy", "region": "us-central1" } },
         { "source": "/privacy{,/}", "destination": "/privacy.html" },
         { "source": "/delete-account{,/}", "destination": "/delete-account.html" },
-        { "source": "**", "destination": "/index.html" }
+        { "source": "/terms{,/}", "destination": "/terms.html" },
+        { "source": "**", "destination": "/app.html" }
       ],
       "headers": [
         {
-          "source": "/{privacy,delete-account}{,/,.html}",
+          "source": "/{privacy,delete-account,terms}{,/,.html}",
           "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
         },
         {
@@ -51,7 +52,7 @@
           ]
         },
         {
-          "source": "/index.html",
+          "source": "/{index,app}.html",
           "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
         },
         {

@@ -16,7 +16,7 @@ import './LandingPage.css';
 
 const SIGN_UP_FACTS = [
   ['fas fa-gift', 'Free to use', 'No card, no trial clock.'],
-  ['fab fa-google', 'Sign in with Google', 'No new password to remember.'],
+  ['fas fa-right-to-bracket', 'Sign in with Google', 'No new password to remember.'],
   ['fas fa-lock', 'Photos stay in your Drive', 'Saved in your own Google Drive, not on HunaPuka’s servers.'],
   ['fas fa-mobile-screen', 'Phone and computer', 'Add it to your home screen like an app.'],
 ];
@@ -39,9 +39,9 @@ const FEATURES = [
 // What each Google service is used for. Google's app verification reads the
 // home page for this, so keep it in step with the privacy policy.
 const GOOGLE_USES = [
-  ['fab fa-google', 'Google Sign-In',
+  ['fas fa-right-to-bracket', 'Google Sign-In',
     'To create your account and sign you in. HunaPuka receives your name, email address and profile picture.'],
-  ['fab fa-google-drive', 'Google Drive',
+  ['fas fa-folder-open', 'Google Drive',
     'To save your item photos in a HunaPuka folder in your own Drive. HunaPuka can see only the files it creates or you open with it, never the rest of your Drive.'],
   ['fas fa-tag', 'Google Cloud Vision',
     'When you use Suggest Names, to look at a photo of something you own and suggest a name, notes and tags for it. It only describes the photo; nothing is changed or created.'],
@@ -234,8 +234,8 @@ const LandingPage = ({ themePreference, onThemeChange }) => (
           </ul>
           <p>
             HunaPuka’s use of information received from Google APIs adheres to the Google API Services
-            User Data Policy, including the Limited Use requirements.
-            See the <a href="/privacy">Privacy Policy</a>.
+            User Data Policy, including the Limited Use requirements. See
+            the <a href="/privacy">Privacy Policy</a> and the <a href="/terms">Terms of Service</a>.
           </p>
         </div>
       </section>
@@ -310,6 +310,7 @@ const LandingPage = ({ themePreference, onThemeChange }) => (
       <span>Your items are private to your account. Shared views are read-only.</span>
       <a href="#google">How we use Google</a>
       <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
       <a href={`mailto:${PRO_CONTACT_EMAIL}`}>{PRO_CONTACT_EMAIL}</a>
     </footer>
   </div>

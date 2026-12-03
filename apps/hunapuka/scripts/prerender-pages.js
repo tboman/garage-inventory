@@ -1,13 +1,21 @@
 /**
  * Runs after `react-scripts build` (see the build script in package.json).
  *
- * The site is a single-page app, so /privacy and /delete-account are served as
- * the empty app shell and only fill in once JavaScript runs. Google's app
- * verification, Google Play and search engines read them without running it, and
- * saw no policy. This renders those pages to HTML and writes them to
- * build/privacy.html and build/delete-account.html; firebase.json serves them for
- * /privacy and /delete-account. The app's script still loads and takes over as on
- * any other page.
+ * The site is a single-page app, so every address is served the empty app shell
+ * and only fills in once JavaScript runs. Google's app verification, Google Play
+ * and search engines read pages without running it, and saw nothing. This renders
+ * the public pages to HTML:
+ *
+ *   build/index.html           the hunapuka.com home page (served for /)
+ *   build/privacy.html         /privacy
+ *   build/terms.html           /terms
+ *   build/delete-account.html  /delete-account
+ *   build/app.html             the untouched shell, for every other address
+ *
+ * firebase.json routes the addresses. The app's script still loads on each and
+ * takes over. The home page HTML sits in a .hp-static wrapper that the script in
+ * public/index.html hides from signed-in people, partner brands and the Android
+ * app, so only signed-out visitors to hunapuka.com see it before the app draws.
  *
  *   node scripts/prerender-pages.js
  */
@@ -39,19 +47,35 @@ require.extensions['.js'] = (module, filename) => {
 // Styles and images are already in the build; the pages only need their names.
 for (const ext of ['.css', '.svg', '.png']) require.extensions[ext] = module => { module.exports = {}; };
 
-// useTheme reads localStorage, which Node lacks. The page's own head script sets
-// the theme before anything paints, so the HTML doesn't need it.
-const themeFile = path.join(src, 'useTheme.js');
-const theme = new Module(themeFile);
-theme.filename = themeFile;
-theme.loaded = true;
-theme.exports = { __esModule: true, default: () => {}, THEME_OPTIONS: [] };
-require.cache[themeFile] = theme;
+// Modules that need a browser get stand-ins.
+const stub = (file, exports) => {
+  const filename = path.join(src, file);
+  const module = new Module(filename);
+  module.filename = filename;
+  module.loaded = true;
+  module.exports = { __esModule: true, ...exports };
+  require.cache[filename] = module;
+};
+// useTheme reads localStorage. The page's own head script sets the theme before
+// anything paints, so the HTML doesn't need it.
+const { THEME_OPTIONS } = require(path.join(src, 'useTheme.js'));
+stub('useTheme.js', { default: () => {}, THEME_OPTIONS });
+// The home page's sign-up buttons only need something to call.
+stub('contexts/AuthContext.js', {
+  useAuth: () => ({ signInWithGoogle: () => {}, signInError: null }),
+  AuthProvider: ({ children }) => children,
+});
 
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
 const PAGES = [
+  {
+    file: 'terms.html',
+    component: 'components/TermsPage',
+    title: 'Terms of Service · HunaPuka',
+    description: 'The terms for using HunaPuka, including acceptable use and how HunaPuka uses Google services.',
+  },
   {
     file: 'privacy.html',
     component: 'components/PrivacyPage',
@@ -68,16 +92,29 @@ const PAGES = [
 
 const escape = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-const shell = fs.readFileSync(path.join(build, 'index.html'), 'utf8');
+// app.html is the shell from a previous run, if this runs twice on one build.
+const shellFile = fs.existsSync(path.join(build, 'app.html')) ? 'app.html' : 'index.html';
+const shell = fs.readFileSync(path.join(build, shellFile), 'utf8');
+fs.writeFileSync(path.join(build, 'app.html'), shell);
 
 const replaceOnce = (html, pattern, replacement, what) => {
   if (!pattern.test(html)) throw new Error(`prerender: ${what} not found in build/index.html`);
   return html.replace(pattern, () => replacement);
 };
 
-for (const page of PAGES) {
+const HOME = {
+  file: 'index.html',
+  component: 'components/LandingPage',
+  props: { themePreference: 'system', onThemeChange: () => {} },
+  wrap: body => `<div class="hp-static">${body}</div>`,
+  title: 'HunaPuka: home inventory app',
+  description: 'HunaPuka is a home inventory app: record what you own, where it is kept and what it is worth. Photos stay in your own Google Drive.',
+};
+
+for (const page of [...PAGES, HOME]) {
   const Page = require(path.join(src, page.component)).default;
-  const body = renderToStaticMarkup(React.createElement(Page));
+  const markup = renderToStaticMarkup(React.createElement(Page, page.props));
+  const body = page.wrap ? page.wrap(markup) : markup;
   let html = shell;
   html = replaceOnce(html, /<div id="root"><\/div>/, `<div id="root">${body}</div>`, 'the root element');
   html = replaceOnce(html, /<title>[^<]*<\/title>/, `<title>${escape(page.title)}</title>`, 'the title');
