@@ -40,7 +40,7 @@ const PrivacyPage = () => {
 
         <p>
           HunaPuka is a private inventory of the things you own and where they are.
-          It is run by {COMPANY} (“we”, “us”). This policy explains what we keep, where it is kept, who can see it, and how to delete it.
+          It is run by {COMPANY} (“we”, “us”). This policy explains what we collect, including the data we receive from Google, how we use it, where it is kept, who can see it, how we protect it, how long we keep it, and how to delete it.
           {BRAND.id !== DEFAULT_BRAND && ` ${BRAND.name} runs on HunaPuka, and this policy applies to it.`}
         </p>
 
@@ -81,21 +81,42 @@ const PrivacyPage = () => {
           </li>
         </ul>
 
-        <h2>Your photos and Google Drive</h2>
+        <h2>Google user data</h2>
+        <p>HunaPuka asks Google for three permissions, and uses each only for the feature named here.</p>
+        <ul>
+          <li>
+            <b>Your name, email address and profile picture</b> (Google Sign-In: openid, email,
+            profile). Used to create your account, sign you in, show who you are in the app, and show
+            your name and email to the people you choose to share your inventory with.
+          </li>
+          <li>
+            <b>Files HunaPuka creates in your Google Drive</b> (drive.file). Used to save your item
+            photos in a folder called HunaPuka in your own Drive, and to show them to you in the app.
+            HunaPuka cannot see, open or change any other file in your Drive. The photos stay in your
+            Drive, not on our servers, and deleting your HunaPuka account doesn’t remove them; you can
+            delete the folder in Drive at any time.
+          </li>
+          <li>
+            <b>A short-lived Google access token</b> that lets the app reach those Drive files. It is
+            kept only on your device, expires within an hour, and is never stored on our servers.
+          </li>
+        </ul>
         <p>
-          Item photos are saved in a folder called HunaPuka in your own Google Drive. We ask Google
-          only for access to files HunaPuka creates or that you open with it, not the rest of your
-          Drive. The photos stay yours: deleting your HunaPuka account doesn’t remove them, and you can
-          delete the folder in Drive at any time.
+          When you use Suggest Names, a smaller copy of an item photo (about 1000 pixels) is sent to
+          Google Cloud Vision to suggest a name, notes and tags. We don’t keep that copy, and you can
+          turn Suggest Names off when adding things.
         </p>
         <p>
-          When you use Suggest Names, a smaller copy of the photo (about 1000 pixels) is sent to Google
-          Cloud Vision to suggest a name, notes and tags. We don’t keep that copy. You can turn Suggest
-          Names off when adding things.
+          We use Google user data only to provide and improve HunaPuka’s features that you use. We
+          don’t use it for advertising, sell it, or transfer it to anyone except as described in “Who
+          can see it” below. No person at {COMPANY} reads it unless you ask us to (for example, for
+          support), it is needed for security or to comply with the law.
         </p>
         <p>
-          HunaPuka uses Google services and the data it receives from them only to run your inventory.
-          It never uses them, or AI, to generate or alter images, and never to create sexual or intimate
+          <b>AI and machine learning.</b> We do not use Google user data, including data from Google
+          Workspace APIs such as Drive, to develop, improve or train generalized or non-personalized AI
+          or machine-learning models, and we don’t let anyone else do so. HunaPuka never uses Google
+          APIs, Google user data or AI to generate or alter images, or to create sexual or intimate
           imagery of anyone, including AI-generated non-consensual intimate imagery.
         </p>
         <p>
@@ -135,6 +156,31 @@ const PrivacyPage = () => {
           </li>
         </ul>
         <p>We don’t sell your information or share it for advertising.</p>
+
+        <h2>How we protect it</h2>
+        <ul>
+          <li>Everything sent between the app and our servers, Google Drive and Cloud Vision is encrypted in transit (HTTPS/TLS).</li>
+          <li>Data stored with Google Firebase and Google Cloud is encrypted at rest.</li>
+          <li>
+            Security rules on our database let only you, and the people you share with (read-only),
+            open your inventory. Access to our systems is limited to the people who run HunaPuka.
+          </li>
+        </ul>
+
+        <h2>How long we keep it</h2>
+        <ul>
+          <li><b>Your account and inventory:</b> until you delete them, or delete your account.</li>
+          <li><b>Your share list:</b> until you stop sharing, or delete your account.</li>
+          <li><b>AI agent connections:</b> until you disconnect the agent, or delete your account.</li>
+          <li><b>Photo-naming counts:</b> a number per month, deleted with your account.</li>
+          <li><b>Server logs:</b> about 30 days, then deleted automatically.</li>
+          <li><b>Photo copies sent to Cloud Vision:</b> not kept.</li>
+          <li><b>Item photos:</b> in your own Google Drive, under your control.</li>
+        </ul>
+        <p>
+          When you delete your account, everything above that we hold is deleted right away, except
+          server logs, which expire on their own.
+        </p>
 
         <h2>Your choices</h2>
         <ul>

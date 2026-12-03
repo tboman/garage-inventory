@@ -6,7 +6,9 @@ test('the privacy policy covers Drive photos, deletion and contact', () => {
   render(<PrivacyPage />);
   expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeTruthy();
   expect(screen.getByText(/Effective/)).toBeTruthy();
-  expect(screen.getByRole('heading', { name: 'Your photos and Google Drive' })).toBeTruthy();
+  ['Google user data', 'How we protect it', 'How long we keep it', 'Who can see it'].forEach(name =>
+    expect(screen.getByRole('heading', { name })).toBeTruthy());
+  expect(screen.getByText(/develop, improve or train generalized or non-personalized AI/)).toBeTruthy();
   expect(screen.getAllByText(/Delete Account/).length).toBeGreaterThan(0);
   expect(screen.getByRole('link', { name: /Google\s+API Services User Data Policy/ })).toBeTruthy();
   const mail = screen.getAllByRole('link', { name: 'hunapuka@xentranet.com' });
