@@ -1,9 +1,12 @@
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { BRAND } from '../brands';
+import { BRAND, DEFAULT_BRAND } from '../brands';
+import LandingPage from './LandingPage';
 
+// hunapuka.com gets the full landing page; partner brands keep this short card.
 const LoginScreen = () => {
   const { signInWithGoogle, signInError } = useAuth();
+  if (BRAND.id === DEFAULT_BRAND) return <LandingPage />;
 
   return (
     <div className="hp-login">

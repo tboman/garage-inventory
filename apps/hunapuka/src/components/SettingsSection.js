@@ -1,11 +1,12 @@
 import React from 'react';
 import ConnectedAgents from './ConnectedAgents';
 import ProfileGroup from './ProfileGroup';
+import ProGroup from './ProGroup';
 import { NavBar, Group, Segmented, IconTile } from './ui';
 import { THEME_OPTIONS } from '../useTheme';
 
 /**
- * Your profile, your data (insurance list, spreadsheet), how the app looks, the AI agents
+ * Your profile, Pro, your data (insurance list, spreadsheet), how the app looks, the AI agents
  * connected to it, and signing out. The data rows are left out while someone
  * else's inventory is on screen or yours is still loading.
  */
@@ -20,6 +21,8 @@ const SettingsSection = ({
     <div className="hp-settings">
       <div className="hp-settings-col">
         <ProfileGroup user={user} onChanged={onProfileChanged} onError={onError} />
+
+        <ProGroup />
 
         {onExportCsv && onInsuranceList && (
           <Group
