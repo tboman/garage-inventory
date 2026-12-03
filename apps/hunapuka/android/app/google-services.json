@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "188446510838",
+    "project_id": "hunapuka-34ce6",
+    "storage_bucket": "hunapuka-34ce6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:188446510838:android:0273430bd02791130fe6d7",
+        "android_client_info": {
+          "package_name": "com.xentranet.hunapuka"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "188446510838-vcnbast121jpm4gtduh5moecr4v8muha.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.xentranet.hunapuka",
+            "certificate_hash": "d2a1d47cf37a317f2e86ead9c7de16de4b221283"
+          }
+        },
+        {
+          "client_id": "188446510838-bd6nejqlt3mtqs8lkt6liq4sm5uv1po6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6DL63BwiGkUiPOxdwHeqi865a6ogStqg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "188446510838-bd6nejqlt3mtqs8lkt6liq4sm5uv1po6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

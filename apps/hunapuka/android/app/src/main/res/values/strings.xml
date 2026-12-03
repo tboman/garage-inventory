@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HunaPuka</string>
+    <string name="title_activity_main">HunaPuka</string>
+    <string name="package_name">com.xentranet.hunapuka</string>
+    <string name="custom_url_scheme">com.xentranet.hunapuka</string>
+</resources>

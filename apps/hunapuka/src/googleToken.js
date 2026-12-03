@@ -1,6 +1,7 @@
 import { signInWithPopup, signInWithCredential, GoogleAuthProvider } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 import { startGoogleSignIn, takeGoogleReturn } from './googleRedirect';
+import { isNativeApp, nativeGoogleSignIn } from './native';
 
 const TOKEN_KEY = 'google_access_token';
 const EXPIRY_KEY = 'google_token_expiry';
@@ -69,7 +70,7 @@ export function hasValidGoogleToken() {
  * tab, failing with "missing initial state". See googleRedirect.js.
  */
 export function signsInByRedirect() {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined' || isNativeApp()) return false;
   const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
     window.navigator.standalone === true;
   return standalone || /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent || '');
@@ -88,6 +89,11 @@ export class GoogleSignInNeededError extends Error {
  * result is picked up by finishRedirectSignIn when the app loads again.
  */
 export async function signInWithGoogleAccount() {
+  if (isNativeApp()) {
+    const { accessToken } = await nativeGoogleSignIn();
+    storeGoogleToken({ accessToken });
+    return { accessToken };
+  }
   if (signsInByRedirect()) {
     startGoogleSignIn();
     return new Promise(() => {});
@@ -128,6 +134,24 @@ export async function getGoogleAccessToken({ mayLeavePage = false } = {}) {
     if (!mayLeavePage) throw new GoogleSignInNeededError();
     startGoogleSignIn();
     return new Promise(() => {});
+  }
+
+  // The Android app asks Android's Google account sheet. It never leaves the
+  // page, but it still only opens for something the person tapped, never from
+  // a background upload.
+  if (isNativeApp()) {
+    if (!mayLeavePage) throw new GoogleSignInNeededError();
+    if (!pendingSignIn) {
+      pendingSignIn = nativeGoogleSignIn()
+        .then(({ accessToken }) => {
+          storeGoogleToken({ accessToken });
+          return accessToken;
+        })
+        .finally(() => {
+          pendingSignIn = null;
+        });
+    }
+    return pendingSignIn;
   }
 
   if (!pendingSignIn) {

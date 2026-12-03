@@ -1,7 +1,25 @@
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, getDoc, writeBatch } from 'firebase/firestore';
+import { collection, getDocs, onSnapshot, setDoc, updateDoc, deleteDoc, doc, getDoc, writeBatch } from 'firebase/firestore';
 import { arrayUnion, arrayRemove } from 'firebase/firestore';
 import { auth, db } from './firebase';
-import { uploadFileToDrive, deleteFileFromDrive, extractFileIdFromUrl } from './driveApi';
+import { extractFileIdFromUrl } from './driveApi';
+import { addLocalPhoto, discardLocalPhoto, isLocalPhoto, queueDriveDelete } from './photoOutbox';
+import { syncPhotos } from './photoSync';
+
+// Item writes work offline. Firestore applies each write on this device at
+// once (it shows straight away, and survives closing the app) and sends it
+// when there is a connection; its promise settles only when the server has
+// it, which offline can be hours later. So writes are sent, not awaited, and
+// a write the server refuses is reported here. Firestore then undoes it on the
+// device, and watchItems shows the undo.
+let writeErrorHandler = (err) => console.error('A change could not be saved', err);
+
+export function onWriteError(fn) {
+  writeErrorHandler = fn;
+}
+
+function send(promise) {
+  promise.catch(err => writeErrorHandler(err));
+}
 
 function getUid() {
   const user = auth.currentUser;
@@ -135,11 +153,29 @@ export async function fetchItems() {
   return fetchItemsFor(getUid());
 }
 
+/**
+ * Follows an inventory as it changes, from this device's copy when offline.
+ * onChange(items, { pendingWrites, fromCache }): pendingWrites is true while
+ * changes made here have not reached the server yet. Returns the unsubscribe.
+ */
+export function watchItems(ownerUid, onChange, onError) {
+  return onSnapshot(
+    collection(db, 'users', ownerUid, 'items'),
+    { includeMetadataChanges: true },
+    snap => onChange(snap.docs.map(mapItemDoc), {
+      pendingWrites: snap.metadata.hasPendingWrites,
+      fromCache: snap.metadata.fromCache,
+    }),
+    onError,
+  );
+}
+
 export async function createItem(newItem) {
   const { id: _ignored, ...rest } = newItem;
   const data = { ...rest, createdAt: Date.now() };
-  const docRef = await addDoc(itemsCol(), data);
-  return { id: docRef.id, ...data };
+  const ref = doc(itemsCol());
+  send(setDoc(ref, data));
+  return { id: ref.id, ...data };
 }
 
 // Several items in one write, so a list either all lands or none of it does.
@@ -152,7 +188,7 @@ export async function createItems(newItems) {
     batch.set(ref, data);
     return { id: ref.id, ...data };
   });
-  await batch.commit();
+  send(batch.commit());
   return created;
 }
 
@@ -161,48 +197,57 @@ export async function updateItems(updates) {
   for (let start = 0; start < updates.length; start += 450) {
     const batch = writeBatch(db);
     for (const { id, fields } of updates.slice(start, start + 450)) batch.update(itemDoc(id), fields);
-    // eslint-disable-next-line no-await-in-loop
-    await batch.commit();
+    send(batch.commit());
   }
 }
 
 export async function updateItem(id, fields) {
-  await updateDoc(itemDoc(id), fields);
+  send(updateDoc(itemDoc(id), fields));
 }
 
 export async function moveItem(id, locationId, order) {
   // Coordinates are relative to the old parent canvas, so reparenting voids them.
-  await updateDoc(itemDoc(id), { locationId, order, x: null, y: null });
+  send(updateDoc(itemDoc(id), { locationId, order, x: null, y: null }));
 }
 
 export async function placeItem(id, x, y) {
-  await updateDoc(itemDoc(id), { x, y });
+  send(updateDoc(itemDoc(id), { x, y }));
 }
 
 export async function unplaceItem(id) {
-  await updateDoc(itemDoc(id), { x: null, y: null });
+  send(updateDoc(itemDoc(id), { x: null, y: null }));
 }
 
-export async function deleteItem(id) {
-  const snap = await getDoc(itemDoc(id));
-  if (snap.exists()) {
-    const photos = snap.data().photos || [];
-    for (const url of photos) {
-      const fileId = extractFileIdFromUrl(url);
-      if (!fileId) continue; // Legacy Firebase Storage URL — skip
-      try {
-        await deleteFileFromDrive(fileId);
-      } catch (e) {
-        // File may already be deleted; continue
-      }
-    }
+// A photo leaving the inventory: one still on this device is dropped, and a
+// Drive one is deleted from Drive when there is a connection (photoSync).
+async function discardPhoto(path) {
+  if (isLocalPhoto(path)) {
+    await discardLocalPhoto(path);
+    return;
   }
-  await deleteDoc(itemDoc(id));
+  const fileId = extractFileIdFromUrl(path);
+  if (!fileId) return; // Legacy Firebase Storage URL — skip
+  await queueDriveDelete(fileId, getUid());
+  syncPhotos();
 }
 
+// photos: the item's photos, from what is on screen (works offline).
+export async function deleteItem(id, photos = []) {
+  send(deleteDoc(itemDoc(id)));
+  for (const path of photos) {
+    // eslint-disable-next-line no-await-in-loop
+    await discardPhoto(path).catch(err => console.warn('Photo cleanup skipped', err.message));
+  }
+}
+
+/**
+ * Keeps the photo on this device and returns its local: path straight away,
+ * online or not; photoSync puts it in Drive when it can.
+ */
 export async function uploadPhoto(file) {
-  const { viewUrl } = await uploadFileToDrive(file);
-  return { path: viewUrl };
+  const path = await addLocalPhoto(file, getUid());
+  syncPhotos();
+  return { path };
 }
 
 /**
@@ -217,21 +262,15 @@ export async function movePhotoToNewItem(fromItemId, photoPath, newItem) {
   const batch = writeBatch(db);
   batch.set(ref, data);
   batch.update(itemDoc(fromItemId), { photos: arrayRemove(photoPath) });
-  await batch.commit();
+  send(batch.commit());
   return { id: ref.id, ...data };
 }
 
 export async function addPhotoToItem(itemId, _currentPhotos, photoPath) {
-  await updateDoc(itemDoc(itemId), { photos: arrayUnion(photoPath) });
+  send(updateDoc(itemDoc(itemId), { photos: arrayUnion(photoPath) }));
 }
 
 export async function removePhotoFromItem(itemId, _currentPhotos, photoPath) {
-  await updateDoc(itemDoc(itemId), { photos: arrayRemove(photoPath) });
-  const fileId = extractFileIdFromUrl(photoPath);
-  if (!fileId) return; // Legacy Firebase Storage URL — skip
-  try {
-    await deleteFileFromDrive(fileId);
-  } catch (e) {
-    // File may already be deleted
-  }
+  send(updateDoc(itemDoc(itemId), { photos: arrayRemove(photoPath) }));
+  await discardPhoto(photoPath);
 }

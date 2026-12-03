@@ -102,8 +102,11 @@ const PrivacyPage = () => {
         <h2>Where it is kept</h2>
         <p>
           Your inventory, share list, uploaded profile picture and agent connections are stored with
-          Google Firebase (Google Cloud). The app also saves a few things in your browser: your
-          appearance choice, a short-lived Google access token so photos load, and similar settings.
+          Google Firebase (Google Cloud). So that HunaPuka works without a connection, the website
+          and the Android app also keep a copy of your inventory on your device, and keep photos you
+          add there until they are uploaded to your Drive. Signing out, or uninstalling the app,
+          removes them from the device. The app also saves a few settings on your device: your appearance
+          choice, a short-lived Google access token so photos load, and similar.
           If an AI agent you connected opens HunaPuka pages for you, a sign-in cookie is set for that.
         </p>
 

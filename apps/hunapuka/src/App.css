@@ -536,6 +536,8 @@ body.hp-body {
 .hp-banner.is-blue > i { color: var(--hp-tint); }
 .hp-banner.is-orange { background: color-mix(in srgb, var(--hp-orange) 16%, transparent); }
 .hp-banner.is-orange > i { color: var(--hp-orange); }
+.hp-banner.is-gray { background: var(--hp-fill); }
+.hp-banner.is-gray > i { color: var(--hp-label-2); }
 .hp-banner-text { flex: 1; min-width: 0; }
 
 .hp-toast {

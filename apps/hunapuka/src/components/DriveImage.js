@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { extractFileIdFromUrl } from '../driveApi';
 import { getCachedGoogleToken, subscribeGoogleToken, getGoogleAccessToken, clearGoogleToken } from '../googleToken';
+import { isLocalPhoto, getLocalPhoto, subscribeOutbox } from '../photoOutbox';
 
 const blobCache = new Map();
+// Object URLs for photos still waiting on this device, by local: path.
+const localCache = new Map();
+
+/** Shows a just-uploaded photo from the bytes already here, without fetching it back. */
+export function rememberPhotoBlob(fileId, blob) {
+  if (!blobCache.has(fileId)) blobCache.set(fileId, URL.createObjectURL(blob));
+}
 
 /**
  * The bytes of a photo, for sending a copy elsewhere (photo naming). Uses the
@@ -10,6 +18,11 @@ const blobCache = new Map();
  * Drive and there is no Google token; it never opens a sign-in popup.
  */
 export async function getPhotoBlob(src) {
+  if (isLocalPhoto(src)) {
+    const local = await getLocalPhoto(src);
+    if (!local) throw new Error('That photo is not on this device.');
+    return local;
+  }
   const fileId = src ? extractFileIdFromUrl(src) : null;
   if (!fileId) {
     const res = await fetch(src);
@@ -74,7 +87,7 @@ const SignInPlaceholder = ({ className, style }) => {
   );
 };
 
-const DriveImage = ({ src, alt, ...props }) => {
+const DrivePhoto = ({ src, alt, ...props }) => {
   const [blobUrl, setBlobUrl] = useState(null);
   // null while loading or loaded, 'signin' without a usable token, 'error' otherwise.
   const [problem, setProblem] = useState(null);
@@ -158,5 +171,52 @@ const DriveImage = ({ src, alt, ...props }) => {
 
   return <img src={blobUrl} alt={alt} {...props} />;
 };
+
+/**
+ * A photo taken on this device that is not in Drive yet. On other devices the
+ * same path has nothing behind it until this one uploads it, so it says so.
+ */
+const LocalPhoto = ({ src, alt, ...props }) => {
+  const [url, setUrl] = useState(() => localCache.get(src) || null);
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      if (localCache.has(src)) {
+        setUrl(localCache.get(src));
+        return;
+      }
+      const blob = await getLocalPhoto(src).catch(() => null);
+      if (cancelled) return;
+      if (!blob) {
+        setMissing(true);
+        return;
+      }
+      const next = URL.createObjectURL(blob);
+      localCache.set(src, next);
+      setUrl(next);
+      setMissing(false);
+    };
+    load();
+    // Keeps showing the copy it has after the upload removes the job; the
+    // item's path changes to the Drive one moments later.
+    const unsubscribe = subscribeOutbox(() => { if (!localCache.has(src)) load(); });
+    return () => { cancelled = true; unsubscribe(); };
+  }, [src]);
+
+  if (url) return <img src={url} alt={alt} {...props} />;
+  return (
+    <div
+      className={`hp-photo-missing${props.className ? ` ${props.className}` : ''}`}
+      style={props.style}
+      title={missing ? 'Not uploaded yet from the device that took it' : undefined}
+    >
+      <i className={missing ? 'fas fa-cloud-arrow-up' : 'fas fa-circle-notch fa-spin'} aria-hidden="true"></i>
+    </div>
+  );
+};
+
+const DriveImage = (props) => (isLocalPhoto(props.src) ? <LocalPhoto {...props} /> : <DrivePhoto {...props} />);
 
 export default DriveImage;

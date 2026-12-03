@@ -5,6 +5,7 @@ import ProGroup from './ProGroup';
 import DeleteAccountGroup from './DeleteAccountGroup';
 import { NavBar, Group, Segmented, IconTile } from './ui';
 import { THEME_OPTIONS } from '../useTheme';
+import { isNativeApp } from '../native';
 
 /**
  * Your profile, Pro, your data (insurance list, spreadsheet), how the app looks, the AI agents
@@ -69,7 +70,16 @@ const SettingsSection = ({
       </div>
 
       <div className="hp-settings-col">
-        <ConnectedAgents onError={onError} />
+        {isNativeApp() ? (
+          // The agent endpoints live on hunapuka.com and only answer the website.
+          <Group header="Connected AI Agents" footer="Connect and manage AI agents on the website, in Settings.">
+            <div className="hp-row">
+              <span className="hp-row-text"><span className="hp-row-title">On hunapuka.com</span></span>
+            </div>
+          </Group>
+        ) : (
+          <ConnectedAgents onError={onError} />
+        )}
       </div>
     </div>
   </div>

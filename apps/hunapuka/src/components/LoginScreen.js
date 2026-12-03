@@ -2,11 +2,13 @@ import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { BRAND, DEFAULT_BRAND } from '../brands';
 import LandingPage from './LandingPage';
+import { isNativeApp } from '../native';
 
-// hunapuka.com gets the full landing page; partner brands keep this short card.
+// hunapuka.com gets the full landing page; partner brands and the Android app
+// (already installed, nothing to sell) keep this short card.
 const LoginScreen = ({ themePreference, onThemeChange }) => {
   const { signInWithGoogle, signInError } = useAuth();
-  if (BRAND.id === DEFAULT_BRAND) {
+  if (BRAND.id === DEFAULT_BRAND && !isNativeApp()) {
     return <LandingPage themePreference={themePreference} onThemeChange={onThemeChange} />;
   }
 

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import { clearGoogleToken, finishRedirectSignIn, signInWithGoogleAccount } from '../googleToken';
+import { clearDeviceData, hasUnsyncedWork } from '../deviceData';
 
 const AuthContext = createContext();
 
@@ -47,9 +48,17 @@ export function AuthProvider({ children }) {
 
   const clearSignInError = useCallback(() => setSignInError(null), []);
 
-  const logOut = () => {
+  // Signing out also deletes the offline copy on this device. Changes that have
+  // not synced would go with it, so ask first.
+  const logOut = async () => {
+    const uid = auth.currentUser ? auth.currentUser.uid : null;
+    if (await hasUnsyncedWork(uid) && !window.confirm(
+      'Some changes or photos on this device have not synced yet, and signing out deletes them. Sign out anyway?',
+    )) return;
     clearGoogleToken();
-    return signOut(auth);
+    await signOut(auth);
+    await clearDeviceData(uid);
+    window.location.reload();
   };
 
   const value = {

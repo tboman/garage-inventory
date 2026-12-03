@@ -3,7 +3,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { fetchItems, fetchItemsFor, fetchSharedWithMe, createItem, createItems, updateItems as apiUpdateItems, uploadPhoto, movePhotoToNewItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
+import { watchItems, onWriteError, fetchSharedWithMe, createItem, createItems, updateItems as apiUpdateItems, uploadPhoto, movePhotoToNewItem, updateItem as apiUpdateItem, moveItem as apiMoveItem, deleteItem as apiDeleteItem, placeItem as apiPlaceItem, unplaceItem as apiUnplaceItem } from './api';
 import ErrorAlert from './components/ErrorAlert';
 import LoginScreen from './components/LoginScreen';
 import BrowseMode from './components/BrowseMode';
@@ -21,6 +21,17 @@ import { useAuth } from './contexts/AuthContext';
 import { readLabelParam, clearLabelParam, itemWithLabel } from './labelCodes';
 import useMediaQuery, { WIDE, XWIDE } from './useMediaQuery';
 import useTheme from './useTheme';
+import useOnline from './useOnline';
+import { syncPhotos, setNamingHandler } from './photoSync';
+import { subscribeOutbox, countWaitingPhotos, setLocalPhotoNaming } from './photoOutbox';
+
+// Adds items unless they are already there: the live listener can deliver a
+// new item before the code that made it adds it.
+const withItems = (prev, added) => {
+  const have = new Set(prev.map(i => i.id));
+  const fresh = added.filter(i => !have.has(i.id));
+  return fresh.length ? [...prev, ...fresh] : prev;
+};
 
 // The modes live in the URL so a browse position survives a refresh and the
 // browser back button walks back up the containers you drilled into.
@@ -95,6 +106,11 @@ function App() {
   const [pendingLabel, setPendingLabel] = useState(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
+  const online = useOnline();
+  // Changes made on this device that have not reached the server yet, and
+  // photos waiting to go to Drive.
+  const [pendingWrites, setPendingWrites] = useState(false);
+  const [waitingPhotos, setWaitingPhotos] = useState(0);
 
   useEffect(() => {
     if (!user) {
@@ -103,23 +119,62 @@ function App() {
       return;
     }
     setLoading(true);
-    (activeOwner ? fetchItemsFor(activeOwner.uid) : fetchItems())
-      .then(data => {
-        setItems(data);
-        // Opened by scanning a blank label: show what it is stuck on, or ask.
-        const code = activeOwner ? null : readLabelParam();
-        if (!code) return;
-        const onItem = itemWithLabel(data, code);
-        if (onItem) {
-          setFocusItemId(onItem.id);
-          clearLabelParam();
-        } else {
-          setPendingLabel(code);
-        }
-      })
-      .catch(err => setError(`Failed to load items: ${err.message}`))
-      .finally(() => setLoading(false));
+    setPendingWrites(false);
+    let first = true;
+    // Live, and from the copy on this device when offline.
+    const unsubscribe = watchItems(activeOwner ? activeOwner.uid : user.uid, (data, meta) => {
+      // Nothing on this device yet (first visit): wait for the server rather
+      // than show an empty inventory, unless there is no connection to wait for.
+      if (first && meta.fromCache && data.length === 0 && navigator.onLine !== false) return;
+      setItems(data);
+      setPendingWrites(!activeOwner && meta.pendingWrites);
+      if (!first) return;
+      first = false;
+      setLoading(false);
+      // Opened by scanning a blank label: show what it is stuck on, or ask.
+      const code = activeOwner ? null : readLabelParam();
+      if (!code) return;
+      const onItem = itemWithLabel(data, code);
+      if (onItem) {
+        setFocusItemId(onItem.id);
+        clearLabelParam();
+      } else {
+        setPendingLabel(code);
+      }
+    }, (err) => {
+      setError(`Failed to load items: ${err.message}`);
+      setLoading(false);
+    });
+    return unsubscribe;
   }, [user, activeOwner]);
+
+  // A change the server refused: Firestore has already undone it here.
+  useEffect(() => {
+    onWriteError(err => setError(`A change could not be saved: ${err.message}`));
+  }, []);
+
+  // Photos taken on this device go to Drive whenever there is a connection
+  // and a Google token: on opening, on reconnecting, on signing in to Google,
+  // and when a photo is added.
+  useEffect(() => {
+    if (!user) return undefined;
+    const refresh = () => {
+      countWaitingPhotos(user.uid).then(setWaitingPhotos).catch(() => {});
+    };
+    const onChange = () => {
+      refresh();
+      syncPhotos();
+    };
+    onChange();
+    window.addEventListener('online', onChange);
+    const offOutbox = subscribeOutbox(refresh);
+    const offToken = subscribeGoogleToken(onChange);
+    return () => {
+      window.removeEventListener('online', onChange);
+      offOutbox();
+      offToken();
+    };
+  }, [user]);
 
   // The sidebar lists shared inventories wherever you are, so load them once.
   useEffect(() => {
@@ -128,7 +183,10 @@ function App() {
     setLoadingShared(true);
     fetchSharedWithMe()
       .then(list => { if (!cancelled) setSharedWithMe(list); })
-      .catch(err => { if (!cancelled) setError(`Failed to load inventories shared with you: ${err.message}`); })
+      .catch(err => {
+        // Offline this is expected; the list fills in on the next visit online.
+        if (!cancelled && navigator.onLine !== false) setError(`Failed to load inventories shared with you: ${err.message}`);
+      })
       .finally(() => { if (!cancelled) setLoadingShared(false); });
     return () => { cancelled = true; };
   }, [user]);
@@ -192,7 +250,7 @@ function App() {
         order: newOrder,
         photos,
       });
-      setItems(prev => [...prev, created]);
+      setItems(prev => withItems(prev, [created]));
       return created;
     } catch (err) {
       setError(`Failed to add item: ${err.message}`);
@@ -238,7 +296,7 @@ function App() {
           photos: [],
         };
       }));
-      setItems(prev => [...prev, ...created]);
+      setItems(prev => withItems(prev, created));
       return created;
     } catch (err) {
       setError(`Failed to add items: ${err.message}`);
@@ -271,8 +329,16 @@ function App() {
     }
   };
 
-  // Uploads each file to Drive and adds it as a photo item, one at a time so
-  // a phone on a weak connection is not asked to send them all at once.
+  // Photos added offline are named once they are uploaded (photoSync).
+  const nameFromPhotoRef = useRef(nameFromPhoto);
+  nameFromPhotoRef.current = nameFromPhoto;
+  useEffect(() => {
+    setNamingHandler(({ itemId, autoName, locationId }, blob) =>
+      nameFromPhotoRef.current(itemId, autoName, blob, locationId));
+  }, []);
+
+  // Adds each photo as a photo item. The photo is kept on this device and sent
+  // to Drive in the background, one at a time, so this works offline too.
   const addPhotoItems = async (files, locationId, onProgress) => {
     const names = nextPhotoNames(locationId, files.length);
     const created = [];
@@ -283,8 +349,14 @@ function App() {
         const item = await addItem({ name: names[k], locationId, description: '', photos: [path], draft: true });
         if (item) {
           created.push(item);
-          // Not awaited: the next photo uploads while this one is being named.
-          if (autoNameEnabled()) nameFromPhoto(item.id, names[k], files[k], locationId);
+          if (autoNameEnabled()) {
+            if (navigator.onLine !== false) {
+              // Not awaited: the next photo is added while this one is being named.
+              nameFromPhoto(item.id, names[k], files[k], locationId);
+            } else {
+              setLocalPhotoNaming(path, { itemId: item.id, autoName: names[k], locationId }).catch(() => {});
+            }
+          }
         }
       } catch (err) {
         setError(`Failed to add photo: ${err.message}`);
@@ -304,10 +376,10 @@ function App() {
       const created = await movePhotoToNewItem(fromId, photoPath, {
         name, locationId: fromId, description: '', order, draft: true,
       });
-      setItems(prev => [
-        ...prev.map(i => (i.id === fromId ? { ...i, photos: (i.photos || []).filter(ph => ph !== photoPath) } : i)),
-        created,
-      ]);
+      setItems(prev => withItems(
+        prev.map(i => (i.id === fromId ? { ...i, photos: (i.photos || []).filter(ph => ph !== photoPath) } : i)),
+        [created],
+      ));
       if (autoNameEnabled()) {
         getPhotoBlob(photoPath)
           .then(blob => nameFromPhoto(created.id, name, blob, fromId))
@@ -388,8 +460,9 @@ function App() {
     setItems(prev => prev.filter(item => !all.has(item.id)));
     try {
       for (const id of all) {
+        const gone = items.find(i => i.id === id);
         // eslint-disable-next-line no-await-in-loop
-        await apiDeleteItem(id);
+        await apiDeleteItem(id, gone ? gone.photos : []);
       }
     } catch (err) {
       setItems(snapshot);
@@ -490,7 +563,8 @@ function App() {
 
     try {
       for (const deleteId of idsToDelete) {
-        await apiDeleteItem(deleteId);
+        const gone = items.find(i => i.id === deleteId);
+        await apiDeleteItem(deleteId, gone ? gone.photos : []);
       }
     } catch (err) {
       setItems(snapshot);
@@ -624,8 +698,41 @@ function App() {
   const ownerName = activeOwner ? (activeOwner.ownerName || activeOwner.ownerEmail) : null;
   const ownerFirst = ownerName ? ownerName.split(/[\s@]/)[0] : null;
 
-  const banners = (activeOwner || !driveConnected) ? (
+  // Offline, everything still works on this device; say so instead of asking
+  // for Drive. Online, say what is still on its way.
+  const photosWaitingForDrive = online && waitingPhotos > 0 && !driveConnected;
+  const syncing = online && !activeOwner && (pendingWrites || (waitingPhotos > 0 && driveConnected));
+  const showDriveBanner = online && !driveConnected && !photosWaitingForDrive;
+  const banners = (activeOwner || !online || syncing || photosWaitingForDrive || showDriveBanner) ? (
     <div className="hp-banners">
+      {!online && (
+        <div className="hp-banner is-gray" role="status">
+          <i className="fas fa-cloud" aria-hidden="true"></i>
+          <span className="hp-banner-text">
+            Offline. Changes are saved on this device and sync when you’re back online.
+            {waitingPhotos > 0 && ` ${waitingPhotos} photo${waitingPhotos === 1 ? '' : 's'} waiting.`}
+          </span>
+        </div>
+      )}
+      {syncing && (
+        <div className="hp-banner is-blue" role="status">
+          <i className="fas fa-arrows-rotate fa-spin" aria-hidden="true"></i>
+          <span className="hp-banner-text">
+            Syncing{waitingPhotos > 0 ? ` ${waitingPhotos} photo${waitingPhotos === 1 ? '' : 's'}` : ' changes'}…
+          </span>
+        </div>
+      )}
+      {photosWaitingForDrive && (
+        <div className="hp-banner is-orange">
+          <i className="fas fa-cloud-arrow-up" aria-hidden="true"></i>
+          <span className="hp-banner-text">
+            {waitingPhotos} photo{waitingPhotos === 1 ? ' is' : 's are'} waiting to upload to Google Drive.
+          </span>
+          <button type="button" className="hp-btn is-plain" onClick={reconnectDrive} disabled={reconnecting}>
+            {reconnecting ? 'Connecting…' : 'Connect'}
+          </button>
+        </div>
+      )}
       {activeOwner && (
         <div className="hp-banner is-blue">
           <i className="fas fa-eye" aria-hidden="true"></i>
@@ -635,7 +742,7 @@ function App() {
           <button type="button" className="hp-btn is-plain" onClick={returnToMyInventory}>Back to Mine</button>
         </div>
       )}
-      {!driveConnected && (
+      {showDriveBanner && (
         <div className="hp-banner is-orange">
           <i className="fas fa-image" aria-hidden="true"></i>
           <span className="hp-banner-text">Photos need Google Drive access to load.</span>
@@ -682,7 +789,7 @@ function App() {
         items={items}
         at={browseAt}
         onNavigate={navigateBrowse}
-        canShowPhotos={!activeOwner && driveConnected}
+        canShowPhotos={!activeOwner && (driveConnected || !online)}
         photosNeedSignIn={!activeOwner && !driveConnected}
         rootTitle={activeOwner ? `${ownerFirst}’s Things` : 'Browse'}
         banners={banners}
