@@ -2,6 +2,8 @@ import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { BRAND } from '../brands';
 import { PRO_PRICE } from '../proApi';
+import { THEME_OPTIONS } from '../useTheme';
+import { Segmented } from './ui';
 import './LandingPage.css';
 
 /**
@@ -114,7 +116,7 @@ const ChatMock = () => (
   </div>
 );
 
-const LandingPage = () => (
+const LandingPage = ({ themePreference, onThemeChange }) => (
   <div className="hl">
     <header className="hl-nav">
       <a className="hl-brand" href="/">
@@ -126,6 +128,17 @@ const LandingPage = () => (
         <a href="#pro">Pro</a>
         <a href="#plans">Plans</a>
       </nav>
+      {onThemeChange && (
+        <div className="hl-theme">
+          <Segmented
+            label="Appearance"
+            value={themePreference}
+            onChange={onThemeChange}
+            options={THEME_OPTIONS}
+            labels="icons"
+          />
+        </div>
+      )}
       <SignUpButton label="Sign In" large={false} />
     </header>
 

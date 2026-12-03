@@ -618,7 +618,7 @@ function App() {
   }
 
   if (!user) {
-    return <LoginScreen />;
+    return <LoginScreen themePreference={themePreference} onThemeChange={setThemePreference} />;
   }
 
   const ownerName = activeOwner ? (activeOwner.ownerName || activeOwner.ownerEmail) : null;

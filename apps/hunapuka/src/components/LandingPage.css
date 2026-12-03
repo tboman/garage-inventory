@@ -54,6 +54,7 @@
 .hl-links a:hover { color: var(--hp-label); }
 
 .hl-nav .hl-signup { margin-left: 0; }
+.hl-theme .hp-segmented button { justify-content: center; width: 34px; height: 28px; }
 .hl-nav .hp-btn { padding: 8px 16px; border-radius: 999px; font-size: 15px; }
 .hl-nav .hl-error { display: none; }
 
@@ -405,7 +406,8 @@
 @media (max-width: 600px) {
   .hl-nav { gap: 12px; padding-left: 16px; padding-right: 16px; }
   .hl-links { display: none; }
-  .hl-nav .hl-signup { margin-left: auto; }
+  .hl-theme { margin-left: auto; }
+  .hl-theme .hp-segmented button { width: 30px; }
   .hl-hero, .hl-section { padding-left: 16px; padding-right: 16px; }
   .hl-hero h1 { font-size: 36px; }
   .hl-lede { font-size: 17px; }

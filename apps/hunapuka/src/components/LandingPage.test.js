@@ -33,3 +33,13 @@ test('a sign-in error is shown by the sign-up buttons', () => {
   render(<LandingPage />);
   expect(screen.getAllByRole('alert')[0].textContent).toBe('Sign-in was cancelled.');
 });
+
+test('the landing page switches between system, light and dark', () => {
+  const onThemeChange = jest.fn();
+  render(<LandingPage themePreference="system" onThemeChange={onThemeChange} />);
+  const group = screen.getByRole('radiogroup', { name: 'Appearance' });
+  expect(screen.getByRole('radio', { name: 'System' }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
+  expect(onThemeChange).toHaveBeenCalledWith('dark');
+  expect(group).toBeTruthy();
+});

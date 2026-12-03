@@ -4,9 +4,11 @@ import { BRAND, DEFAULT_BRAND } from '../brands';
 import LandingPage from './LandingPage';
 
 // hunapuka.com gets the full landing page; partner brands keep this short card.
-const LoginScreen = () => {
+const LoginScreen = ({ themePreference, onThemeChange }) => {
   const { signInWithGoogle, signInError } = useAuth();
-  if (BRAND.id === DEFAULT_BRAND) return <LandingPage />;
+  if (BRAND.id === DEFAULT_BRAND) {
+    return <LandingPage themePreference={themePreference} onThemeChange={onThemeChange} />;
+  }
 
   return (
     <div className="hp-login">
