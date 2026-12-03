@@ -231,6 +231,16 @@
 }
 
 .hl-feature { padding: 22px; }
+
+/* ---------- How HunaPuka uses Google ---------- */
+
+.hl-section-lede { max-width: 720px; margin-top: 12px !important; }
+.hl-commit { margin-top: 16px; padding: 22px 24px; }
+.hl-commit h3 { margin: 0 0 10px; font-size: 18px; font-weight: 650; }
+.hl-commit ul { margin: 0 0 12px; padding-left: 20px; }
+.hl-commit li { margin: 6px 0; line-height: 1.45; }
+.hl-commit p { color: var(--hp-label-2); font-size: 15px; line-height: 1.45; }
+.hl-commit a { color: var(--hp-tint); }
 .hl-feature h3 { margin: 14px 0 6px; font-size: 18px; font-weight: 650; }
 .hl-feature p { color: var(--hp-label-2); font-size: 15px; line-height: 1.45; }
 

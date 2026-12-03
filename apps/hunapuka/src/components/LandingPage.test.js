@@ -43,3 +43,14 @@ test('the landing page switches between system, light and dark', () => {
   expect(onThemeChange).toHaveBeenCalledWith('dark');
   expect(group).toBeTruthy();
 });
+
+test('the home page says what HunaPuka uses Google for and that it never makes NCII', () => {
+  render(<LandingPage />);
+  expect(screen.getByRole('heading', { name: 'How HunaPuka uses Google services' })).toBeTruthy();
+  ['Google Sign-In', 'Google Drive', 'Google Cloud Vision'].forEach(name =>
+    expect(screen.getByRole('heading', { name })).toBeTruthy());
+  expect(screen.getByText(/non-consensual intimate imagery \(NCII\)/)).toBeTruthy();
+  expect(screen.getAllByRole('link', { name: 'Privacy Policy' }).length).toBeGreaterThan(0);
+  expect(screen.getByRole('link', { name: 'hunapuka@xentranet.com' }).getAttribute('href'))
+    .toBe('mailto:hunapuka@xentranet.com');
+});

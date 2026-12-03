@@ -1,7 +1,8 @@
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { BRAND } from '../brands';
-import { PRO_PRICE } from '../proApi';
+import { PRO_PRICE, PRO_CONTACT_EMAIL } from '../proApi';
+import { COMPANY } from './PrivacyPage';
 import { THEME_OPTIONS } from '../useTheme';
 import { Segmented } from './ui';
 import './LandingPage.css';
@@ -33,6 +34,17 @@ const FEATURES = [
     'Record values, serial numbers and warranties, then print a list with photos and a total.'],
   ['fas fa-user-group', 'pink', 'Share with family',
     'Give the people you live with a read-only view, so nobody has to ask where the drill went.'],
+];
+
+// What each Google service is used for. Google's app verification reads the
+// home page for this, so keep it in step with the privacy policy.
+const GOOGLE_USES = [
+  ['fab fa-google', 'Google Sign-In',
+    'To create your account and sign you in. HunaPuka receives your name, email address and profile picture.'],
+  ['fab fa-google-drive', 'Google Drive',
+    'To save your item photos in a HunaPuka folder in your own Drive. HunaPuka can see only the files it creates or you open with it, never the rest of your Drive.'],
+  ['fas fa-tag', 'Google Cloud Vision',
+    'When you use Suggest Names, to look at a photo of something you own and suggest a name, notes and tags for it. It only describes the photo; nothing is changed or created.'],
 ];
 
 const STEPS = [
@@ -194,6 +206,40 @@ const LandingPage = ({ themePreference, onThemeChange }) => (
         </ol>
       </section>
 
+      <section className="hl-section" id="google" aria-labelledby="hl-google-title">
+        <p className="hl-eyebrow">What HunaPuka does with Google</p>
+        <h2 id="hl-google-title">How HunaPuka uses Google services</h2>
+        <p className="hl-lede hl-section-lede">
+          HunaPuka is a home inventory app. It helps you record the things you own, where they are
+          kept, and what they are worth. It uses Google services for that and nothing else.
+        </p>
+        <div className="hl-grid">
+          {GOOGLE_USES.map(([icon, title, text]) => (
+            <article key={title} className="hl-card hl-feature">
+              <span className="hl-tile is-blue"><i className={icon} aria-hidden="true"></i></span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </article>
+          ))}
+        </div>
+        <div className="hl-card hl-commit">
+          <h3>What HunaPuka never does</h3>
+          <ul>
+            <li>HunaPuka does not use AI to generate or alter images, and does not create images of people.</li>
+            <li>
+              HunaPuka never uses Google APIs, Google user data or AI to create sexual or intimate imagery
+              of anyone, including AI-generated non-consensual intimate imagery (NCII).
+            </li>
+            <li>HunaPuka does not sell your data, show ads, or share your data for advertising.</li>
+          </ul>
+          <p>
+            HunaPuka’s use of information received from Google APIs adheres to the Google API Services
+            User Data Policy, including the Limited Use requirements.
+            See the <a href="/privacy">Privacy Policy</a>.
+          </p>
+        </div>
+      </section>
+
       <section className="hl-section hl-pro" id="pro" aria-labelledby="hl-pro-title">
         <div className="hl-pro-head">
           <p className="hl-eyebrow"><span className="hl-badge">Pro</span> {PRO_PRICE} a month</p>
@@ -260,9 +306,11 @@ const LandingPage = ({ themePreference, onThemeChange }) => (
     </main>
 
     <footer className="hl-footer">
-      <span>© {new Date().getFullYear()} {BRAND.name}</span>
+      <span>© {new Date().getFullYear()} {COMPANY}</span>
       <span>Your items are private to your account. Shared views are read-only.</span>
+      <a href="#google">How we use Google</a>
       <a href="/privacy">Privacy Policy</a>
+      <a href={`mailto:${PRO_CONTACT_EMAIL}`}>{PRO_CONTACT_EMAIL}</a>
     </footer>
   </div>
 );

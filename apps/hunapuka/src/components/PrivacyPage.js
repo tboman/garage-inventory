@@ -11,7 +11,7 @@ import './LandingPage.css';
  * with what the app actually does; change EFFECTIVE when the text changes.
  */
 
-export const EFFECTIVE = 'December 2, 2026';
+export const EFFECTIVE = 'December 3, 2026';
 const CONTACT = PRO_CONTACT_EMAIL;
 // Who runs HunaPuka.
 export const COMPANY = 'XentraNET Solutions';
@@ -92,6 +92,11 @@ const PrivacyPage = () => {
           When you use Suggest Names, a smaller copy of the photo (about 1000 pixels) is sent to Google
           Cloud Vision to suggest a name, notes and tags. We don’t keep that copy. You can turn Suggest
           Names off when adding things.
+        </p>
+        <p>
+          HunaPuka uses Google services and the data it receives from them only to run your inventory.
+          It never uses them, or AI, to generate or alter images, and never to create sexual or intimate
+          imagery of anyone, including AI-generated non-consensual intimate imagery.
         </p>
         <p>
           HunaPuka’s use and transfer of information received from Google APIs adheres to
