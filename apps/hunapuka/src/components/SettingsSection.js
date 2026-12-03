@@ -2,12 +2,13 @@ import React from 'react';
 import ConnectedAgents from './ConnectedAgents';
 import ProfileGroup from './ProfileGroup';
 import ProGroup from './ProGroup';
+import DeleteAccountGroup from './DeleteAccountGroup';
 import { NavBar, Group, Segmented, IconTile } from './ui';
 import { THEME_OPTIONS } from '../useTheme';
 
 /**
  * Your profile, Pro, your data (insurance list, spreadsheet), how the app looks, the AI agents
- * connected to it, and signing out. The data rows are left out while someone
+ * connected to it, signing out, and deleting the account. The data rows are left out while someone
  * else's inventory is on screen or yours is still loading.
  */
 const SettingsSection = ({
@@ -63,6 +64,8 @@ const SettingsSection = ({
             <span className="hp-row-title">Sign Out</span>
           </button>
         </Group>
+
+        <DeleteAccountGroup onDeleted={onSignOut} />
       </div>
 
       <div className="hp-settings-col">

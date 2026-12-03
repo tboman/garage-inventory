@@ -4,6 +4,7 @@ import './index.css';
 import App from './App';
 import AgentAuthorizePage from './components/AgentAuthorizePage';
 import AgentDevicePage from './components/AgentDevicePage';
+import PrivacyPage from './components/PrivacyPage';
 import { AuthProvider } from './contexts/AuthContext';
 import { applyBrand } from './brands';
 import { captureGoogleReturn } from './googleRedirect';
@@ -17,12 +18,14 @@ applyBrand();
 
 // A personal AI agent sends people to one of these to approve access to their
 // inventory: /oauth/authorize by redirect, or /device with a code to type.
-// They are pages of their own, not views of the app, so they skip the app shell.
-const agentPages = {
+// They are pages of their own, not views of the app, so they skip the app shell,
+// as does the privacy policy, which anyone can read without signing in.
+const standalonePages = {
   '/oauth/authorize': AgentAuthorizePage,
   '/device': AgentDevicePage,
+  '/privacy': PrivacyPage,
 };
-const Page = agentPages[window.location.pathname] || App;
+const Page = standalonePages[window.location.pathname.replace(/\/+$/, '') || '/'] || App;
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(

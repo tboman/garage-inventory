@@ -262,6 +262,7 @@ const LandingPage = ({ themePreference, onThemeChange }) => (
     <footer className="hl-footer">
       <span>© {new Date().getFullYear()} {BRAND.name}</span>
       <span>Your items are private to your account. Shared views are read-only.</span>
+      <a href="/privacy">Privacy Policy</a>
     </footer>
   </div>
 );

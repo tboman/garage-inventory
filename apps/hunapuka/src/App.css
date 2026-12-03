@@ -2433,3 +2433,16 @@ label.hp-row { cursor: pointer; }
 
 :root[data-brand] { --hp-tint: var(--hp-brand-light, var(--hp-blue)); }
 :root[data-brand][data-theme="dark"] { --hp-tint: var(--hp-brand-dark, var(--hp-blue)); }
+
+/* ---------- Delete account ---------- */
+
+.hp-delete-account { padding-bottom: 24px; color: var(--hp-label); font-size: var(--hp-fs-body); line-height: 1.4; }
+.hp-delete-account p { margin: 12px 0; }
+.hp-delete-account ul { margin: 0 0 12px; padding-left: 22px; }
+.hp-delete-account li { margin: 4px 0; }
+.hp-delete-account .hp-group-body { margin: 16px 0; }
+.hp-delete-account .hp-delete-error { color: var(--hp-red); }
+.hp-delete-account .hp-btn.hp-delete-confirm { background: var(--hp-red); color: #fff; }
+
+.hp-login-legal { margin: 20px 0 0; font-size: 13px; }
+.hp-login p.hp-login-legal a { color: var(--hp-label-2, inherit); }

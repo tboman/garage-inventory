@@ -424,3 +424,25 @@
 @media (prefers-reduced-motion: reduce) {
   .hl * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+.hl-footer a { color: inherit; }
+
+/* ---------- Privacy policy ---------- */
+
+.hl-legal {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 24px 0;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.hl-legal h1 { margin: 16px 0 4px; font-size: clamp(32px, 5vw, 44px); letter-spacing: -0.02em; }
+.hl-legal .hl-legal-date { margin: 0 0 28px; color: var(--hp-label-2); }
+.hl-legal h2 { margin: 36px 0 8px; font-size: 22px; }
+.hl-legal p { margin: 0 0 14px; }
+.hl-legal ul { margin: 0 0 14px; padding-left: 22px; }
+.hl-legal li { margin: 0 0 10px; }
+.hl-legal a { color: var(--hp-tint); }
+@media (max-width: 600px) {
+  .hl-legal { padding-left: 16px; padding-right: 16px; font-size: 16px; }
+}

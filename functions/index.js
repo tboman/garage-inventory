@@ -9,6 +9,7 @@ const { getRegisteredAgent } = require("./src/getRegisteredAgent");
 const { poppy, poppyStorageloot, poppyCleanup } = require("./src/poppy");
 const { onListingRequest } = require("./src/onListingRequest");
 const { suggestItemName } = require("./src/suggestItemName");
+const { deleteHunapukaAccount } = require("./src/deleteAccount");
 
 exports.exportListing = exportListing;
 exports.cleanupExpired = cleanupExpired;
@@ -23,3 +24,4 @@ exports.poppyStorageloot = poppyStorageloot;
 exports.poppyCleanup = poppyCleanup;
 exports.onListingRequest = onListingRequest;
 exports.suggestItemName = suggestItemName;
+exports.deleteHunapukaAccount = deleteHunapukaAccount;

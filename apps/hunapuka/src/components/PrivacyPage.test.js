@@ -1,0 +1,15 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import PrivacyPage from './PrivacyPage';
+
+test('the privacy policy covers Drive photos, deletion and contact', () => {
+  render(<PrivacyPage />);
+  expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeTruthy();
+  expect(screen.getByText(/Effective/)).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Your photos and Google Drive' })).toBeTruthy();
+  expect(screen.getAllByText(/Delete Account/).length).toBeGreaterThan(0);
+  expect(screen.getByRole('link', { name: /Google\s+API Services User Data Policy/ })).toBeTruthy();
+  const mail = screen.getAllByRole('link', { name: 'hunapuka@biskopen.com' });
+  expect(mail[0].getAttribute('href')).toBe('mailto:hunapuka@biskopen.com');
+  expect(document.title).toBe('Privacy Policy · HunaPuka');
+});

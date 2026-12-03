@@ -25,6 +25,7 @@ const LoginScreen = ({ themePreference, onThemeChange }) => {
           <i className="fab fa-google" aria-hidden="true"></i> Continue with Google
         </button>
         {signInError && <p className="hp-login-error" role="alert">{signInError}</p>}
+        <p className="hp-login-legal"><a href="/privacy">Privacy Policy</a></p>
       </div>
     </div>
   );
