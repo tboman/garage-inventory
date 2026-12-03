@@ -24,7 +24,9 @@ const SettingsSection = ({
       <div className="hp-settings-col">
         <ProfileGroup user={user} onChanged={onProfileChanged} onError={onError} />
 
-        <ProGroup />
+        {/* Google Play requires its own billing for subscriptions sold in apps, so the
+            app does not offer Pro; the website does. */}
+        {!isNativeApp() && <ProGroup />}
 
         {onExportCsv && onInsuranceList && (
           <Group

@@ -440,7 +440,8 @@
 .hl-legal .hl-legal-date { margin: 0 0 28px; color: var(--hp-label-2); }
 .hl-legal h2 { margin: 36px 0 8px; font-size: 22px; }
 .hl-legal p { margin: 0 0 14px; }
-.hl-legal ul { margin: 0 0 14px; padding-left: 22px; }
+.hl-legal ul,
+.hl-legal ol { margin: 0 0 14px; padding-left: 22px; }
 .hl-legal li { margin: 0 0 10px; }
 .hl-legal a { color: var(--hp-tint); }
 @media (max-width: 600px) {

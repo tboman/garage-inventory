@@ -138,7 +138,7 @@ const PrivacyPage = () => {
           <li>
             <b>Delete it:</b> Settings → Delete Account permanently deletes your inventory, share list,
             uploaded picture, agent connections and sign-in. It takes effect right away. You can also
-            email <Mail /> and we’ll delete it for you.
+            email <Mail /> and we’ll delete it for you. <a href="/delete-account">How to delete your account</a>.
           </li>
         </ul>
 
