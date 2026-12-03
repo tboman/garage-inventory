@@ -13,6 +13,9 @@ import './LandingPage.css';
 
 export const EFFECTIVE = 'December 2, 2026';
 const CONTACT = PRO_CONTACT_EMAIL;
+// Who runs HunaPuka.
+export const COMPANY = 'XentraNET Solutions';
+const ADDRESS = ['362 3rd Ave', 'San Francisco, CA 94118'];
 
 const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
 
@@ -36,8 +39,8 @@ const PrivacyPage = () => {
         <p className="hl-legal-date">Effective {EFFECTIVE}</p>
 
         <p>
-          HunaPuka is a private inventory of the things you own and where they are. This policy explains
-          what we keep, where it is kept, who can see it, and how to delete it.
+          HunaPuka is a private inventory of the things you own and where they are.
+          It is run by {COMPANY} (“we”, “us”). This policy explains what we keep, where it is kept, who can see it, and how to delete it.
           {BRAND.id !== DEFAULT_BRAND && ` ${BRAND.name} runs on HunaPuka, and this policy applies to it.`}
         </p>
 
@@ -147,11 +150,15 @@ const PrivacyPage = () => {
         </p>
 
         <h2>Contact</h2>
-        <p>Questions or requests: <Mail />.</p>
+        <p>Questions or requests: <Mail />, or write to us at:</p>
+        <address className="hl-legal-address">
+          {COMPANY}<br />
+          {ADDRESS.map(line => <React.Fragment key={line}>{line}<br /></React.Fragment>)}
+        </address>
       </main>
 
       <footer className="hl-footer">
-        <span>© {new Date().getFullYear()} {BRAND.name}</span>
+        <span>© {new Date().getFullYear()} {COMPANY}</span>
         <a href="/">Home</a>
       </footer>
     </div>

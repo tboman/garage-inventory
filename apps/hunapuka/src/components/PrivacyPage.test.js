@@ -12,4 +12,6 @@ test('the privacy policy covers Drive photos, deletion and contact', () => {
   const mail = screen.getAllByRole('link', { name: 'hunapuka@biskopen.com' });
   expect(mail[0].getAttribute('href')).toBe('mailto:hunapuka@biskopen.com');
   expect(document.title).toBe('Privacy Policy · HunaPuka');
+  expect(screen.getByText(/It is run by\s+XentraNET Solutions/)).toBeTruthy();
+  expect(document.querySelector('address').textContent).toBe('XentraNET Solutions362 3rd AveSan Francisco, CA 94118');
 });

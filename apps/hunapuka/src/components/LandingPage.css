@@ -446,3 +446,4 @@
 @media (max-width: 600px) {
   .hl-legal { padding-left: 16px; padding-right: 16px; font-size: 16px; }
 }
+.hl-legal .hl-legal-address { margin: 0 0 14px; font-style: normal; }
