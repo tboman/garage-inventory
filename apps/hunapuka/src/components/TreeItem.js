@@ -9,11 +9,21 @@ const ItemTypes = { ITEM: 'item' };
 // you just made can be photographed in one tap; older rows stay quiet.
 const RECENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 
-// Containers shallower than this open on load, so the shape of the inventory is
-// visible without unfolding everything: top-level places and what is directly
-// in them expand (Garage › Spring cleaning), so a box inside those shows but
-// stays shut (Paper bag).
+// Containers shallower than the expand depth open on load, so the shape of the
+// inventory is visible without unfolding everything: top-level places and what
+// is directly in them open (Garage › Spring cleaning), so a box inside those
+// shows but stays shut (Paper bag). When that would show more than
+// MAX_THIRD_LEVEL_ROWS rows at the third level, only the top level opens.
 const INITIAL_EXPAND_DEPTH = 2;
+const MAX_THIRD_LEVEL_ROWS = 30;
+
+/** How many levels open when the inventory loads, from the items at that moment. */
+export function initialExpandDepth(items) {
+  const roots = new Set(items.filter(i => i.locationId === null).map(i => i.id));
+  const second = new Set(items.filter(i => roots.has(i.locationId)).map(i => i.id));
+  const third = items.filter(i => second.has(i.locationId)).length;
+  return third > MAX_THIRD_LEVEL_ROWS ? 1 : INITIAL_EXPAND_DEPTH;
+}
 
 /**
  * One row of the inventory outline. Clicking a row selects it (the inspector
@@ -24,6 +34,7 @@ const INITIAL_EXPAND_DEPTH = 2;
 const TreeItem = ({
   item, allItems, depth = 0, moveItem, onSelect, selectedId, rowSelects,
   onPhotoAdded, onError, focusItemId, focusAncestorIds, picking = false, picked, onPick,
+  expandDepth = INITIAL_EXPAND_DEPTH,
 }) => {
   const children = allItems
     .filter(child => child.locationId === item.id)
@@ -38,7 +49,7 @@ const TreeItem = ({
   // Items predating the createdAt field have no timestamp — treat them as old.
   const isRecent = item.createdAt != null && Date.now() - item.createdAt < RECENT_WINDOW_MS;
 
-  const [isOpen, setIsOpen] = useState(() => hasChildren && depth < INITIAL_EXPAND_DEPTH);
+  const [isOpen, setIsOpen] = useState(() => hasChildren && depth < expandDepth);
   const itemRef = useRef(null);
 
   useEffect(() => {
@@ -200,6 +211,7 @@ const TreeItem = ({
               picking={picking}
               picked={picked}
               onPick={onPick}
+              expandDepth={expandDepth}
             />
           ))}
         </ul>

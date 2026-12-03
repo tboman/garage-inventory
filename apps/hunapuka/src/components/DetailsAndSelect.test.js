@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import ItemInspector from './ItemInspector';
 import ManageView from './ManageView';
+import { initialExpandDepth } from './TreeItem';
 import { buildReport } from './InsuranceReportSheet';
 import { tagUpdates } from './BulkTagSheet';
 
@@ -186,4 +187,19 @@ test('the tree opens two levels on load, so boxes at the third show but stay shu
   expect(row('Winter bin').getAttribute('aria-expanded')).toBe('true');
   expect(row('Scarves').getAttribute('aria-expanded')).toBe('false');
   expect(screen.queryByText('Paper bag')).toBeNull();
+});
+
+test('with more than 30 rows at the third level, only the top level opens', () => {
+  const many = Array.from({ length: 31 }, (_, i) => ({ id: `m${i}`, name: `Thing ${i}`, locationId: 'b', order: i }));
+  renderManage({ items: [...items, ...many] });
+  expect(row('Garage').getAttribute('aria-expanded')).toBe('true');
+  expect(row('Winter bin').getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByText('Thing 0')).toBeNull();
+});
+
+test('initialExpandDepth counts the rows the second level would show', () => {
+  const base = [{ id: 'r', name: 'Room', locationId: null, order: 0 }, { id: 'c', name: 'Closet', locationId: 'r', order: 0 }];
+  const inside = (n) => Array.from({ length: n }, (_, i) => ({ id: `x${i}`, name: `x${i}`, locationId: 'c', order: i }));
+  expect(initialExpandDepth([...base, ...inside(30)])).toBe(2);
+  expect(initialExpandDepth([...base, ...inside(31)])).toBe(1);
 });

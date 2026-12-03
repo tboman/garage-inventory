@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import TreeItem from './TreeItem';
+import TreeItem, { initialExpandDepth } from './TreeItem';
 import RootDropZone from './RootDropZone';
 import SearchResults from './SearchResults';
 import PlacementEditor from './PlacementEditor';
@@ -60,6 +60,8 @@ const ManageView = ({
   const [bulk, setBulk] = useState(null);
   // null when not arranging; { id } where id is a container id or null for root.
   const [arranging, setArranging] = useState(null);
+  // Fixed when the inventory opens, so adding things never folds or unfolds the tree.
+  const [expandDepth] = useState(() => initialExpandDepth(items));
 
   const selectedItem = selectedId != null ? items.find(i => i.id === selectedId) || null : null;
 
@@ -369,6 +371,7 @@ const ManageView = ({
                   picking={picking}
                   picked={picked}
                   onPick={togglePick}
+                  expandDepth={expandDepth}
                 />
               ))}
             </RootDropZone>
