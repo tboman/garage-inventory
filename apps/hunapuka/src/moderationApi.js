@@ -45,3 +45,13 @@ export const moderateAbuseReport = (reportId, action) => decide({ reportId, acti
 
 // Whether a moderator has suspended this person's sharing.
 export const fetchSharingSuspended = async (uid) => (await getDoc(doc(db, 'sharing_blocks', uid))).exists();
+
+const listDeletions = call('listDeletionRequests');
+const resolveDeletion = call('resolveDeletionRequest');
+
+// Account deletion requests from hunapuka.com/delete-account.
+// status: 'open', 'deleted', 'dismissed' or 'all'.
+export const listDeletionRequests = async (status = 'open') => (await listDeletions({ status })).requests;
+
+// action: 'delete' (deletes the account now) or 'dismiss'.
+export const resolveDeletionRequest = (requestId, action) => resolveDeletion({ requestId, action });

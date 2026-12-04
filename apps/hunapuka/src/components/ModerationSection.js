@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { NavBar, Group, Segmented, BarButton, Avatar } from './ui';
 import { listAbuseReports, moderateAbuseReport } from '../moderationApi';
+import DeletionRequests from './DeletionRequests';
+
+const VIEWS = [
+  { value: 'reports', label: 'Reports' },
+  { value: 'deletion', label: 'Account Deletion' },
+];
 
 const FILTERS = [
   { value: 'open', label: 'Open' },
@@ -23,8 +29,12 @@ const when = (ms) => (ms ? new Date(ms).toLocaleString() : '');
  * filed about inventories shared with them. Blocking stops the owner sharing
  * with anyone and removes their inventory from every recipient's list;
  * unblocking puts it back; dismissing closes the report with no action.
+ * Account Deletion lists requests from hunapuka.com/delete-account
+ * (DeletionRequests.js).
  */
 const ModerationSection = ({ onError, banners }) => {
+  const [view, setView] = useState('reports');
+  const [reloadKey, setReloadKey] = useState(0);
   const [filter, setFilter] = useState('open');
   const [reports, setReports] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -39,7 +49,7 @@ const ModerationSection = ({ onError, banners }) => {
     }
   }, [filter, onError]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (view === 'reports') load(); }, [load, view]);
 
   const act = async (report, action) => {
     setBusyId(report.id);
@@ -57,11 +67,20 @@ const ModerationSection = ({ onError, banners }) => {
     <div className="moderation-section">
       <NavBar
         title="Moderation"
-        trailing={<BarButton icon="fas fa-arrows-rotate" label="Refresh" onClick={load} disabled={reports === null} />}
+        trailing={
+          <BarButton
+            icon="fas fa-arrows-rotate"
+            label="Refresh"
+            onClick={view === 'reports' ? load : () => setReloadKey(k => k + 1)}
+            disabled={view === 'reports' && reports === null}
+          />
+        }
       />
       {banners}
 
       <div className="hp-moderation">
+        <Segmented options={VIEWS} value={view} onChange={setView} label="Moderation" labels="always" block />
+        {view === 'deletion' ? <DeletionRequests onError={onError} reloadKey={reloadKey} /> : <>
         <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Which reports" labels="always" block />
 
         {reports === null ? (
@@ -132,6 +151,7 @@ const ModerationSection = ({ onError, banners }) => {
             );
           })
         )}
+        </>}
       </div>
     </div>
   );

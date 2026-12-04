@@ -152,4 +152,5 @@ exports.deleteHunapukaAccount = onCall(
 );
 
 exports.deleteAccountData = deleteAccountData;
+exports.BUCKET_NAME = BUCKET_NAME;
 exports.CONFIRM_WORD = CONFIRM_WORD;

@@ -30,3 +30,8 @@ const { blockSharedInventory, listAbuseReports, moderateAbuseReport } = require(
 exports.blockSharedInventory = blockSharedInventory;
 exports.listAbuseReports = listAbuseReports;
 exports.moderateAbuseReport = moderateAbuseReport;
+
+const { requestAccountDeletion, listDeletionRequests, resolveDeletionRequest } = require("./src/deletionRequests");
+exports.requestAccountDeletion = requestAccountDeletion;
+exports.listDeletionRequests = listDeletionRequests;
+exports.resolveDeletionRequest = resolveDeletionRequest;

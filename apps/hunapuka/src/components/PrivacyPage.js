@@ -11,7 +11,7 @@ import './LandingPage.css';
  * with what the app actually does; change EFFECTIVE when the text changes.
  */
 
-export const EFFECTIVE = 'December 3, 2026';
+export const EFFECTIVE = 'December 4, 2026';
 const CONTACT = PRO_CONTACT_EMAIL;
 // Who runs HunaPuka.
 export const COMPANY = 'XentraNET Solutions';
@@ -189,13 +189,20 @@ const PrivacyPage = () => {
             they are needed to prevent abuse.
           </li>
           <li><b>Photo-naming counts:</b> a number per month, deleted with your account.</li>
+          <li>
+            <b>Account deletion requests</b> sent from the <a href="/delete-account">account deletion page</a>:
+            the address, any note, and when it was sent and handled. Only our moderators see them. We
+            keep a handled request as the record that we deleted the account, or why we didn’t. A
+            count of requests from each network address is kept for two hours, to stop floods.
+          </li>
           <li><b>Server logs:</b> about 30 days, then deleted automatically.</li>
           <li><b>Photo copies sent to Cloud Vision:</b> not kept.</li>
           <li><b>Item photos:</b> in your own Google Drive, under your control.</li>
         </ul>
         <p>
           When you delete your account, everything above that we hold is deleted right away, except
-          server logs, which expire on their own, and moderation records about you.
+          server logs, which expire on their own, moderation records about you, and the record of a
+          deletion request.
         </p>
 
         <h2>Your choices</h2>
@@ -205,7 +212,8 @@ const PrivacyPage = () => {
           <li>
             <b>Delete it:</b> Settings → Delete Account permanently deletes your inventory, share list,
             uploaded picture, agent connections and sign-in. It takes effect right away. You can also
-            email <Mail /> and we’ll delete it for you. <a href="/delete-account">How to delete your account</a>.
+            ask us on the <a href="/delete-account">account deletion page</a>, without signing in, or email{' '}
+            <Mail />, and we’ll delete it for you.
           </li>
         </ul>
 

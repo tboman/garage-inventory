@@ -8,7 +8,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
 const { createClientDirectory } = require("./poppy/clientMetadata");
 const { createJwtVerifier } = require("./poppy/jwt");
-const { createFirestoreStore, createStorageLootStore, createUsedIdStore } = require("./poppy/store");
+const { createFirestoreStore, createStorageLootStore, createUsedIdStore, deleteExpiredIn } = require("./poppy/store");
 const { createPoppyHandler } = require("./poppy/handler");
 const { createStorageLootHandler } = require("./poppy/storageloot");
 const { STORAGELOOT } = require("./poppy/config");
@@ -74,6 +74,8 @@ exports.poppyCleanup = onSchedule({ schedule: "every 1 hours", timeoutSeconds: 5
   const removed =
     (await createFirestoreStore().deleteExpired(now)) +
     (await createStorageLootStore().deleteExpired(now)) +
-    (await getUsedIds().deleteExpired(now));
+    (await getUsedIds().deleteExpired(now)) +
+    // The hourly counts behind hunapuka.com/delete-account requests (deletionRequests.js).
+    (await deleteExpiredIn(admin.firestore(), ["account_deletion_ip"], now));
   console.log(`Removed ${removed} expired Poppy record(s).`);
 });

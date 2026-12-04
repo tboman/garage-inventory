@@ -83,6 +83,14 @@ service cloud.firestore {
     match /abuse_reports/{reportId} {
       allow read, write: if false;
     }
+    // Requests from hunapuka.com/delete-account, and their hourly counts:
+    // written by functions/src/deletionRequests.js, read by moderators through it.
+    match /account_deletion_requests/{email} {
+      allow read, write: if false;
+    }
+    match /account_deletion_ip/{key} {
+      allow read, write: if false;
+    }
 
     match /users/{userId}/integrations/{provider} {
       allow read: if member() && request.auth.uid == userId;

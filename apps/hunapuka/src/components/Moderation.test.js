@@ -2,7 +2,10 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import SharingSection from './SharingSection';
 import ModerationSection from './ModerationSection';
-import { blockSharedInventory, listAbuseReports, moderateAbuseReport, fetchSharingSuspended } from '../moderationApi';
+import {
+  blockSharedInventory, listAbuseReports, moderateAbuseReport, fetchSharingSuspended,
+  listDeletionRequests, resolveDeletionRequest,
+} from '../moderationApi';
 
 jest.mock('../firebase', () => ({ auth: {}, db: {}, storage: {}, functions: {} }));
 jest.mock('../api', () => ({
@@ -16,6 +19,8 @@ jest.mock('../moderationApi', () => ({
   listAbuseReports: jest.fn(),
   moderateAbuseReport: jest.fn(),
   fetchSharingSuspended: jest.fn(),
+  listDeletionRequests: jest.fn(),
+  resolveDeletionRequest: jest.fn(),
 }));
 
 const { isModerator } = jest.requireActual('../moderationApi');
@@ -131,4 +136,55 @@ test('moderators see open reports and can block the owner or dismiss', async () 
   expect(await screen.findByRole('button', { name: 'Unblock Sharing' })).toBeTruthy();
   expect(listAbuseReports).toHaveBeenLastCalledWith('blocked');
   expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+});
+
+const deletionRequest = (overrides = {}) => ({
+  id: 'kim@example.com',
+  email: 'kim@example.com',
+  note: 'lost my phone',
+  status: 'open',
+  verified: false,
+  requestCount: 1,
+  createdAt: 1764800000000,
+  resolvedBy: null,
+  resolvedAt: null,
+  result: null,
+  account: { uid: 'kim', name: 'Kim', createdAt: 1750000000000, lastSignInAt: 1764000000000 },
+  ...overrides,
+});
+
+test('moderators see account deletion requests and delete the account after confirming', async () => {
+  listAbuseReports.mockResolvedValue([]);
+  listDeletionRequests.mockResolvedValue([deletionRequest()]);
+  resolveDeletionRequest.mockResolvedValue({ status: 'deleted', signInKept: false });
+  render(<ModerationSection onError={jest.fn()} banners={null} />);
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Account Deletion' }));
+  expect(await screen.findByText('kim@example.com')).toBeTruthy();
+  expect(listDeletionRequests).toHaveBeenCalledWith('open');
+  expect(screen.getByText('lost my phone')).toBeTruthy();
+  expect(screen.getByText('Not confirmed')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Email kim@example.com' }).getAttribute('href')).toMatch(/^mailto:kim@example.com\?/);
+
+  // Two steps, so one slip of the finger deletes nothing.
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }));
+  expect(resolveDeletionRequest).not.toHaveBeenCalled();
+  listDeletionRequests.mockResolvedValue([]);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Permanently' }));
+  await waitFor(() => expect(resolveDeletionRequest).toHaveBeenCalledWith('kim@example.com', 'delete'));
+  expect((await screen.findByRole('status')).textContent).toBe('Deleted the account for kim@example.com. Email them that it’s done.');
+  expect(await screen.findByText('No open deletion requests.')).toBeTruthy();
+});
+
+test('a request for an address with no account can only be dismissed', async () => {
+  listAbuseReports.mockResolvedValue([]);
+  listDeletionRequests.mockResolvedValue([deletionRequest({ account: null, verified: true })]);
+  resolveDeletionRequest.mockResolvedValue({ status: 'dismissed' });
+  render(<ModerationSection onError={jest.fn()} banners={null} />);
+  fireEvent.click(screen.getByRole('radio', { name: 'Account Deletion' }));
+  expect(await screen.findByText('No HunaPuka account uses this address')).toBeTruthy();
+  expect(screen.getByText('Confirmed')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Delete Account' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  await waitFor(() => expect(resolveDeletionRequest).toHaveBeenCalledWith('kim@example.com', 'dismiss'));
 });

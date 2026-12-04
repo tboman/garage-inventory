@@ -2465,4 +2465,7 @@ label.hp-row { cursor: pointer; }
 .hp-mod-actions { gap: 8px; }
 .hp-mod-status.is-open { color: var(--hp-orange); }
 .hp-mod-status.is-blocked { color: var(--hp-red); }
+.hp-mod-status.is-verified { color: var(--hp-green); }
+.hp-mod-notice { margin: 8px 0; padding: 10px 14px; border-radius: 10px; background: var(--hp-cell); color: var(--hp-label); font-size: var(--hp-fs-sub); }
+.hp-mod-text a { color: var(--hp-tint); }
 .hp-btn.is-tinted.is-danger { background: color-mix(in srgb, var(--hp-red) 15%, transparent); }
