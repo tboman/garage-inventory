@@ -9,7 +9,7 @@ const TABS = [
   { view: 'settings', label: 'Settings', icon: 'fas fa-gear' },
 ];
 // Only moderators (moderationApi.js) see this one.
-const OPERATIONS_TAB = { view: 'operations', label: 'Operations', icon: 'fas fa-shield-halved' };
+const OPERATIONS_TAB = { view: 'operations', label: 'Operations', icon: 'fas fa-screwdriver-wrench' };
 const tabsFor = (moderator) => (moderator ? [...TABS, OPERATIONS_TAB] : TABS);
 
 // Sections that are about the account, not whichever inventory is on screen.
