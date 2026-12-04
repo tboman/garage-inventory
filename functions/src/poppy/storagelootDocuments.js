@@ -33,7 +33,8 @@ function poppyJson() {
           "its user). Accepting or declining offers is left to the person.",
       },
     ],
-    // Anonymous, read-only pages of active listings for the agent's browser.
+    // Read-only pages of active listings for the agent's browser, joined
+    // signed out or with poppy:browser-sign-in.
     web: { browser_session_endpoint: `${ORIGIN}${PATHS.browserSession}` },
   };
 }

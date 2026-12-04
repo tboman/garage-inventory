@@ -189,6 +189,11 @@ function createAgentAuth({
   // wherever it turns up. Otherwise the list refuses nobody.
   const shutOut = (clientId) => approvedOnly && !isApproved(clientId);
   const NOT_APPROVED = "This client_id is not on the list of approved agents.";
+  // Whether `clientId` may be served without proving who it is: only while
+  // identity is not enforced, the site is open to any agent, and the agent is
+  // not an approved one. An approved agent always proves itself, or a copied
+  // refresh or access token would work without its keys (spec 4.4, 5.2).
+  const mayGoUnproven = (clientId) => !enforceAgentIdentity && !approvedOnly && !isApproved(clientId);
 
   // ---- Sign-in: the authorization request -------------------------------
 
@@ -353,7 +358,12 @@ function createAgentAuth({
     const clientIdParam = typeof body.client_id === "string" ? body.client_id : undefined;
     const stage = { [PATHS.revoke]: "revoke", [PATHS.device]: "device" }[req.path] || "token";
     let reason = "A private_key_jwt client assertion is required.";
-    if (body.client_assertion_type === ASSERTION_TYPE && typeof body.client_assertion === "string") {
+    // An agent that is shut out is turned away before its metadata is
+    // fetched, so a stranger cannot make this site fetch any URL it names.
+    const asserted = body.client_assertion_type === ASSERTION_TYPE && typeof body.client_assertion === "string";
+    if (asserted && shutOut(peekIssuer(body.client_assertion))) {
+      reason = NOT_APPROVED;
+    } else if (asserted) {
       try {
         const client = await jwt.verifyClientAssertion(body.client_assertion, clientIdParam);
         if (!shutOut(client.client_id)) {
@@ -372,7 +382,9 @@ function createAgentAuth({
     const claimed = clientIdParam || peekIssuer(body.client_assertion);
     if (claimed && shutOut(claimed)) reason = NOT_APPROVED;
     logIdentity({ stage, clientId: claimed, reason });
-    if (enforceAgentIdentity || !claimed || shutOut(claimed)) {
+    // Whoever holds a code, refresh token, or device_code issued to an
+    // approved agent must also hold that agent's keys.
+    if (!claimed || !mayGoUnproven(claimed)) {
       oauthError(res, 401, "invalid_client", reason);
       return null;
     }
@@ -463,11 +475,6 @@ function createAgentAuth({
     // free text that is about to be stored, so it gets the same cap.
     if (client.unverified && client.client_id.length > 2000) {
       return oauthError(res, 401, "invalid_client", "client_id is too long.");
-    }
-    // Whoever holds the device_code collects the tokens, so a request under
-    // an approved agent's client_id has to carry that agent's signature.
-    if (client.unverified && isApproved(client.client_id)) {
-      return oauthError(res, 401, "invalid_client", "This client_id must send a valid client assertion.");
     }
     if (body.resource !== undefined && !knownResource(body.resource)) {
       return oauthError(res, 400, "invalid_target", "Unknown resource.");
@@ -737,7 +744,10 @@ function createAgentAuth({
     // Null when the agent did not prove itself and that is being tolerated.
     let session = null;
     let reason = "The Poppy-Session header is required.";
-    if (sessionJwt) {
+    // As at the token endpoint: no fetch for an agent that is shut out.
+    if (sessionJwt && shutOut(peekIssuer(sessionJwt))) {
+      reason = NOT_APPROVED;
+    } else if (sessionJwt) {
       try {
         session = await jwt.verifySession(sessionJwt, {
           method: req.method,
@@ -751,7 +761,10 @@ function createAgentAuth({
     }
     if (!session) {
       logIdentity({ stage: "api", clientId: peekIssuer(sessionJwt), reason });
-      if (enforceAgentIdentity) {
+      // Unproven requests are tolerated only on a site open to any agent.
+      // Whether the token's own agent may go unproven is checked below, once
+      // the token says which agent that is.
+      if (enforceAgentIdentity || approvedOnly) {
         invalidSession(reason);
         return null;
       }
@@ -785,6 +798,11 @@ function createAgentAuth({
     // A token issued before its agent was shut out stops working at once.
     if (!record || record.expires_at < now() || shutOut(record.client_id)) {
       challenge(401, 'error="invalid_token"');
+      return null;
+    }
+    // An approved agent's token is no use without that agent's Session.
+    if (!session && !mayGoUnproven(record.client_id)) {
+      invalidSession(reason);
       return null;
     }
     // A token is only good in the hands of the agent it was issued to.

@@ -1,6 +1,7 @@
 // Web browsing for Personal Agents (spec section 6) on hunapuka.com: the
 // read-only inventory pages a joined browser is shown. The join itself is
-// shared with other sites (join.js); here it requires an access token.
+// shared with other sites (join.js); here a browser joined signed out sees
+// only which scopes a sign-in needs.
 //
 // The pages are rendered here, not by the React app. That app signs people in
 // with Google and reads Firestore directly, with everything the account can
@@ -14,15 +15,21 @@ const { createBrowserJoin, readCookie, writeCookie, sendHtml, document, esc } = 
 const READ = "inventory:read";
 
 function createWebPages({ store, now, checkAgent, shutOut, send, shapeItems, hashToken, newToken, parseScope }) {
-  // An access token carrying the browser sign-in scope is required, as at an
-  // API. The spec also lets an agent join its browser signed out, but this
-  // site shows nothing to a signed-out browser, so a request without a token
-  // is refused with a 401 naming the scope rather than joining a browser that
-  // can only reach a dead end.
+  // Signed in, with an access token carrying the browser sign-in scope,
+  // checked as at an API. Signed out, with a verified Session header alone
+  // (spec 6): the browser joins, and the pages tell it which scopes a
+  // sign-in needs, since they show nothing without one.
   async function authorizeAgent(req, res) {
-    const checked = await checkAgent(req, res, BROWSER_SCOPE);
+    const checked = await checkAgent(req, res, BROWSER_SCOPE, { tokenOptional: !req.get("authorization") });
     if (!checked) return null;
     const { record, session } = checked;
+    if (!record) {
+      if (!session) {
+        send(res, 400, { error: "invalid_session", error_description: "A verified Poppy-Session header is required." });
+        return null;
+      }
+      return { uid: null, client_id: session.clientId, grant_id: null, scope: "", sid: session.sid };
+    }
     return {
       uid: record.uid,
       client_id: record.client_id,

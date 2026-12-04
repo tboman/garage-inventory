@@ -7,8 +7,10 @@
 //               app serves at /oauth/authorize, Device Sign-In at /device,
 //               /oauth/token, /oauth/revoke, and /oauth/connections.
 //   the join    /poppy/browser-session, shared with hunapuka.com (join.js).
-//               Here the agent authorizes its browser's code anonymously: a
-//               verified Poppy-Session header and no access token.
+//               The agent authorizes its browser's code with a verified
+//               Poppy-Session header, signed out, or with an access token that
+//               carries poppy:browser-sign-in. Either way the browser sees the
+//               same public pages.
 //   the pages   /browse lists the marketplace's active listings, with search
 //               and a category filter; /browse/listings/{id} shows one. Read
 //               only, and only what the public site already shows.
@@ -38,6 +40,7 @@ const {
   APPROVED_CLIENTS,
   APPROVED_CLIENTS_ONLY,
   GUEST_SESSION_TTL_MS,
+  BROWSER_SCOPE,
 } = require("./config");
 const { createBrowserJoin, sendHtml, document, esc, csp, readCookie, writeCookie } = require("./join");
 const { JwtError, peekIssuer } = require("./jwt");
@@ -172,27 +175,35 @@ function createStorageLootHandler({
     approvedOnly,
     logIdentity,
   });
-  const { shutOut } = auth;
+  const { shutOut, NOT_APPROVED } = auth;
 
-  // The agent vouches for its browser's code with its Session header alone.
+  // The agent vouches for its browser's code. Signed in, with an access token
+  // carrying poppy:browser-sign-in, checked like any API call (spec 6 step 2).
+  // Signed out, with its Session header alone. The pages are public either
+  // way, so what the web session stands for changes nothing they show.
   async function authorizeAgent(req, res) {
     const request = `${req.method} ${req.path}`;
+    if (req.get("authorization")) {
+      const checked = await auth.checkAgent(req, res, BROWSER_SCOPE);
+      if (!checked) return null;
+      const { record, session } = checked;
+      return {
+        uid: record.uid,
+        client_id: record.client_id,
+        grant_id: record.grant_id,
+        scope: record.scope,
+        sid: session ? session.sid : null,
+      };
+    }
     const sessionJwt = req.get("poppy-session");
     const refuse = (clientId, reason) => {
       logIdentity({ stage: "web", clientId, reason, request });
       oauthError(res, 400, "invalid_session", reason);
       return null;
     };
-    if (req.get("authorization")) {
-      oauthError(
-        res,
-        400,
-        "invalid_request",
-        `${DOMAIN} issues no access tokens. Authorize the code with the Poppy-Session header alone.`,
-      );
-      return null;
-    }
     if (!sessionJwt) return refuse(null, "The Poppy-Session header is required.");
+    // Checked before the agent's metadata is fetched, not after.
+    if (shutOut(peekIssuer(sessionJwt))) return refuse(peekIssuer(sessionJwt), NOT_APPROVED);
     let session;
     try {
       session = await jwt.verifySession(sessionJwt, { method: req.method, path: req.path, accessToken: null });
@@ -200,9 +211,7 @@ function createStorageLootHandler({
       if (!(err instanceof JwtError || err instanceof ClientError)) throw err;
       return refuse(peekIssuer(sessionJwt), err.message);
     }
-    if (shutOut(session.clientId)) {
-      return refuse(session.clientId, "This client_id is not on the list of approved agents.");
-    }
+    if (shutOut(session.clientId)) return refuse(session.clientId, NOT_APPROVED);
     if (!versionServed(req.get("poppy-version"))) {
       send(res, 400, { error: "version_unsupported" });
       return null;
@@ -385,16 +394,17 @@ function createStorageLootHandler({
       return null;
     };
     if (!sessionJwt) return refuse(null, "The Poppy-Session header is required.");
+    // Checked before the agent's metadata is fetched, not after.
+    const claimed = peekIssuer(sessionJwt);
+    if (!approvedClients.includes(claimed)) return refuse(claimed, NOT_APPROVED);
     let session;
     try {
       session = await jwt.verifySession(sessionJwt, { method: req.method, path: req.path, accessToken: null });
     } catch (err) {
       if (!(err instanceof JwtError || err instanceof ClientError)) throw err;
-      return refuse(peekIssuer(sessionJwt), err.message);
+      return refuse(claimed, err.message);
     }
-    if (!approvedClients.includes(session.clientId)) {
-      return refuse(session.clientId, "This client_id is not on the list of approved agents.");
-    }
+    if (!approvedClients.includes(session.clientId)) return refuse(session.clientId, NOT_APPROVED);
     if (typeof session.userId !== "string" || !session.userId) {
       return refuse(session.clientId, "The Session JWT names no user (sub) to keep a guest account for.");
     }

@@ -185,6 +185,16 @@ const STORAGELOOT = {
         "the agent read your conversations.",
       hints: { changes: "irreversible", personal_data: true },
     },
+    // Spec section 6: a site that offers browser joins and sign-in supports
+    // this scope. The pages are the public listings, the same with or without
+    // it, so it shows the agent's browser nothing personal.
+    [BROWSER_SCOPE]: {
+      description:
+        "Connect your agent's own browser to StorageLoot's read-only pages of public " +
+        "listings. They show only what anyone can see, and nothing can be bought, " +
+        "changed, or posted from them.",
+      hints: { changes: "none", personal_data: false },
+    },
   },
   // How many messages one connected agent may send in an hour.
   AGENT_MESSAGES_PER_HOUR: 30,

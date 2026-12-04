@@ -4,6 +4,7 @@ import { fetchConnectedAgents, disconnectAgent } from '../poppyApi';
 const ABILITIES = {
   'messages:read': 'Reads your messages',
   'messages:send': 'Sends messages as you',
+  'poppy:browser-sign-in': 'Opens StorageLoot in its browser',
 };
 
 // Personal AI agents the person has connected to their StorageLoot account

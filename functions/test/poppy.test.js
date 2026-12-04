@@ -177,8 +177,11 @@ async function setup({ enforce = true, approved = [], approvedOnly = false } = {
   const other = await makeAgent("other.example");
   const pss = await makeAgent("pss.example", { alg: "PS384" });
   const docs = { ...muse.documents, ...other.documents, ...pss.documents };
+  // Every metadata URL the site fetched, in order.
+  const fetched = [];
   const clients = createClientDirectory({
     fetchJson: async (url) => {
+      fetched.push(url);
       if (!docs[url]) throw new ClientError("HTTP 404.");
       return docs[url];
     },
@@ -306,6 +309,7 @@ async function setup({ enforce = true, approved = [], approvedOnly = false } = {
     verifier,
     identityLog,
     deviceFlow,
+    fetched,
   };
 }
 
@@ -1169,7 +1173,7 @@ test("nobody can start a sign-in under an approved agent's client_id without bei
 
 test("approved-only: agents that are not on the list are refused everywhere", async () => {
   const { hashToken } = require("../src/poppy/handler");
-  const { muse, other, store, call, authRequest, signIn, deviceFlow, api, tokenForm, identityLog } = await setup({
+  const { muse, other, store, call, authRequest, signIn, deviceFlow, api, tokenForm, identityLog, fetched } = await setup({
     enforce: false,
     approved: [MUSE_ID],
     approvedOnly: true,
@@ -1204,7 +1208,8 @@ test("approved-only: agents that are not on the list are refused everywhere", as
     assert.equal((await call("POST", "/oauth/device", { body })).status, 401);
   }
 
-  // A token such an agent got before the list closed stops working at the API.
+  // A token such an agent got before the list closed stops working at the
+  // API, with its Session header or without one.
   await store.putAccessToken(hashToken("hpa_from_before"), {
     uid: "alice",
     client_id: other.clientId,
@@ -1213,8 +1218,16 @@ test("approved-only: agents that are not on the list are refused everywhere", as
     expires_at: Date.now() + 60000,
   });
   const old = await api(other, "/api/v1/items", { accessToken: "hpa_from_before" });
-  assert.equal(old.status, 401);
-  assert.equal(old.headers["WWW-Authenticate"], 'Bearer error="invalid_token"');
+  assert.equal(old.status, 400);
+  assert.equal(old.body.error, "invalid_session");
+  assert.match(old.body.error_description, /not on the list of approved agents/);
+  const bare = await call("GET", "/api/v1/items", { headers: { Authorization: "Bearer hpa_from_before" } });
+  assert.equal(bare.status, 400);
+  assert.equal(bare.body.error, "invalid_session");
+
+  // None of that fetched the stranger's metadata: the list is checked first,
+  // so nobody can make this site fetch a URL of their choosing.
+  assert.ok(!fetched.some((url) => url.startsWith("https://other.example/")), fetched.join(", "));
 
   // The approved agent signs in and works as usual, both ways in.
   const { token } = await signIn(muse);
@@ -1225,8 +1238,77 @@ test("approved-only: agents that are not on the list are refused everywhere", as
   assert.equal((await deviceFlow.poll(muse, started.body.device_code)).status, 200);
 });
 
-// A browser the agent controls: it keeps whatever cookie the site last set.
 const WEB = "inventory:read poppy:browser-sign-in";
+
+test("an approved agent always proves itself, so a copied token is useless without its keys", async () => {
+  // Identity is not enforced, as in production, with the list closed (as in
+  // production) and open.
+  for (const approvedOnly of [true, false]) {
+    const label = `approvedOnly=${approvedOnly}`;
+    const { muse, call, approve, signIn, api, tokenForm, deviceFlow, verifier } = await setup({
+      enforce: false,
+      approved: [MUSE_ID],
+      approvedOnly,
+    });
+    const { token } = await signIn(muse, { ask: WEB });
+    assert.equal(token.status, 200, label);
+    const { access_token: accessToken, refresh_token: refreshToken } = token.body;
+    const refused = (r, what) => {
+      assert.equal(r.status, 401, `${label}: ${what}`);
+      assert.equal(r.body.error, "invalid_client", `${label}: ${what}`);
+    };
+
+    // The token endpoint and revocation want Muse's client assertion, not
+    // just its client_id: for a refresh, a code, and a device_code alike.
+    const asMuse = { client_id: muse.clientId };
+    const refresh = { grant_type: "refresh_token", refresh_token: refreshToken };
+    refused(await call("POST", "/oauth/token", { body: { ...refresh, ...asMuse } }), "refresh, no assertion");
+    const forged = { client_assertion_type: ASSERTION_TYPE, client_assertion: "e30.e30.e30", ...asMuse };
+    refused(await call("POST", "/oauth/token", { body: { ...refresh, ...forged } }), "refresh, bad assertion");
+    const code = await approve(muse);
+    const exchange = { grant_type: "authorization_code", code, redirect_uri: muse.redirectUri, code_verifier: verifier };
+    refused(await call("POST", "/oauth/token", { body: { ...exchange, ...asMuse } }), "code, no assertion");
+    const started = await deviceFlow.start(muse);
+    await deviceFlow.decide(started.body.user_code);
+    const poll = { grant_type: DEVICE_GRANT, device_code: started.body.device_code };
+    refused(await call("POST", "/oauth/token", { body: { ...poll, ...asMuse } }), "device poll, no assertion");
+    refused(await call("POST", "/oauth/revoke", { body: { token: refreshToken, ...asMuse } }), "revoke, no assertion");
+
+    // The API, and the browser join's authorize step, want Muse's Session.
+    const bearer = { Authorization: `Bearer ${accessToken}` };
+    for (const headers of [bearer, { ...bearer, "Poppy-Session": "garbage", "Poppy-Version": "1.0" }]) {
+      const r = await call("GET", "/api/v1/items", { headers });
+      assert.equal(r.status, 400, label);
+      assert.equal(r.body.error, "invalid_session", label);
+    }
+    const browser = makeBrowser(call);
+    const join = await browser.loadJoinPage();
+    const unproven = await call("POST", `${JOIN}/authorize`, { headers: bearer, body: { code: join.code } });
+    assert.equal(unproven.status, 400, label);
+    assert.equal(unproven.body.error, "invalid_session", label);
+
+    // Muse itself, with its keys, is unaffected.
+    assert.equal((await api(muse, "/api/v1/items", { accessToken })).status, 200, label);
+    assert.equal((await call("POST", "/oauth/token", { body: await tokenForm(muse, refresh) })).status, 200, label);
+    assert.equal((await call("POST", "/oauth/token", { body: await tokenForm(muse, exchange) })).status, 200, label);
+    assert.equal((await deviceFlow.poll(muse, started.body.device_code)).status, 200, label);
+    const proven = await api(muse, `${JOIN}/authorize`, { method: "POST", accessToken, body: { code: join.code } });
+    assert.equal(proven.status, 204, label);
+  }
+});
+
+test("a client assertion from an agent that is shut out is refused without fetching its metadata", async () => {
+  const { other, call, tokenForm, deviceFlow, fetched } = await setup({ enforce: false, approved: [MUSE_ID], approvedOnly: true });
+  const refresh = await call("POST", "/oauth/token", {
+    body: await tokenForm(other, { grant_type: "refresh_token", refresh_token: "hpr_x" }),
+  });
+  assert.equal(refresh.status, 401);
+  assert.equal(refresh.body.error_description, "This client_id is not on the list of approved agents.");
+  assert.equal((await deviceFlow.start(other)).status, 401);
+  assert.deepEqual(fetched, []);
+});
+
+// A browser the agent controls: it keeps whatever cookie the site last set.
 
 test("web browsing: the agent's browser joins its Session and sees the inventory read-only", async () => {
   const { muse, store, clock, call, signIn, api } = await setup();
@@ -1335,16 +1417,16 @@ test("web browsing: a code works only in its own browser, and only with the pers
   assert.equal((await authorize(early.code, accessToken)).status, 400);
   assert.equal((await browser.visit("GET", "/browse")).status, 401);
 
-  // Authorizing without an access token is refused, naming the scope a
-  // sign-in needs, and leaves the code unauthorized: the browser cannot join.
+  // Signed out, the agent authorizes with its Session header alone (spec 6).
+  // The browser joins, but sees no inventory: the page names the scopes a
+  // sign-in needs.
   const signedOut = await browser.loadJoinPage();
-  const noToken = await authorize(signedOut.code);
-  assert.equal(noToken.status, 401);
-  assert.equal(noToken.headers["WWW-Authenticate"], 'Bearer scope="poppy:browser-sign-in"');
-  const refused = await browser.submit(signedOut.code);
-  assert.equal(refused.status, 400);
-  assert.ok(refused.body.includes("had not authorized this code"));
-  assert.equal((await browser.visit("GET", "/browse")).status, 401);
+  assert.equal((await authorize(signedOut.code)).status, 204);
+  assert.equal((await browser.submit(signedOut.code)).status, 303);
+  const nothing = await browser.visit("GET", "/browse");
+  assert.equal(nothing.status, 403);
+  assert.ok(nothing.body.includes("inventory:read") && nothing.body.includes("poppy:browser-sign-in"));
+  assert.ok(!nothing.body.includes("Garage"));
 
   // The browser scope alone opens nothing: the pages apply inventory:read.
   const browserOnly = (await signIn(muse, { ask: WEB, allow: ["poppy:browser-sign-in"] })).token.body.access_token;

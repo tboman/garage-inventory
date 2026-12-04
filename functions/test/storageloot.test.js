@@ -261,8 +261,11 @@ test("discovery: storageloot.shop is its own issuer, with message scopes, an API
   assert.equal(poppy.protocol_version, "1.0");
   assert.deepEqual(poppy.organization, { name: "StorageLoot", domain: "storageloot.shop", logo_uri: `${ORIGIN}/logo512.png` });
   assert.equal(poppy.auth.issuer, ORIGIN);
-  assert.deepEqual(Object.keys(poppy.auth.scopes).sort(), ["messages:read", "messages:send"]);
-  assert.deepEqual(Object.keys(poppy.auth.scope_hints).sort(), ["messages:read", "messages:send"]);
+  // A site that offers browser joins and sign-in supports the browser scope (spec 6).
+  const scopes = ["messages:read", "messages:send", "poppy:browser-sign-in"];
+  assert.deepEqual(Object.keys(poppy.auth.scopes).sort(), scopes);
+  assert.deepEqual(Object.keys(poppy.auth.scope_hints).sort(), scopes);
+  assert.deepEqual(poppy.auth.scope_hints["poppy:browser-sign-in"], { changes: "none", personal_data: false });
   assert.equal(poppy.apis[0].url, `${ORIGIN}/api/openapi.json`);
   assert.deepEqual(poppy.web, { browser_session_endpoint: `${ORIGIN}${JOIN}` });
 
@@ -271,7 +274,7 @@ test("discovery: storageloot.shop is its own issuer, with message scopes, an API
   assert.deepEqual(server.grant_types_supported, ["authorization_code", "refresh_token", DEVICE_GRANT]);
   assert.equal(server.token_endpoint, `${ORIGIN}/oauth/token`);
   assert.equal(server.device_authorization_endpoint, `${ORIGIN}/oauth/device`);
-  assert.deepEqual(server.scopes_supported.sort(), ["messages:read", "messages:send"]);
+  assert.deepEqual(server.scopes_supported.sort(), scopes);
 
   const resource = (await call("GET", "/.well-known/oauth-protected-resource")).body;
   assert.equal(resource.resource, ORIGIN);
@@ -390,11 +393,13 @@ test("anonymous join: only an approved agent with a valid Session header can aut
   assert.equal(elsewhere.status, 400);
   assert.equal(elsewhere.body.error, "invalid_session");
 
-  // This site issues no tokens, so a bearer token is refused rather than ignored.
-  const withToken = await authorize(muse, await fresh(), { headers: { Authorization: "Bearer hpa_whatever" } });
-  assert.equal(withToken.status, 400);
-  assert.equal(withToken.body.error, "invalid_request");
-  assert.match(withToken.body.error_description, /issues no access tokens/);
+  // A token this site never issued is refused rather than ignored.
+  const withToken = await authorize(muse, await fresh(), {
+    session: { accessToken: "sla_whatever" },
+    headers: { Authorization: "Bearer sla_whatever" },
+  });
+  assert.equal(withToken.status, 401);
+  assert.equal(withToken.headers["WWW-Authenticate"], 'Bearer error="invalid_token"');
 
   // A protocol version this site does not speak.
   const old = await authorize(muse, await fresh(), { version: "2.0" });
@@ -403,6 +408,28 @@ test("anonymous join: only an approved agent with a valid Session header can aut
 
   // None of those joined the browser.
   assert.equal((await browser.visit("GET", "/browse")).status, 401);
+});
+
+test("signed-in join: a token with poppy:browser-sign-in authorizes the code, and one without it gets 403", async () => {
+  const { muse, call, authorize, signIn } = await setup();
+  const browser = makeBrowser(call);
+  const withToken = async (accessToken) =>
+    authorize(muse, (await browser.loadJoinPage()).code, {
+      session: { accessToken },
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+  const readOnly = (await signIn(muse, { scope: "messages:read" })).token.body.access_token;
+  const noScope = await withToken(readOnly);
+  assert.equal(noScope.status, 403);
+  assert.equal(noScope.headers["WWW-Authenticate"], 'Bearer error="insufficient_scope", scope="poppy:browser-sign-in"');
+
+  const browsing = (await signIn(muse, { scope: "messages:read poppy:browser-sign-in" })).token.body.access_token;
+  const { code } = await browser.loadJoinPage();
+  const ok = await authorize(muse, code, { session: { accessToken: browsing }, headers: { Authorization: `Bearer ${browsing}` } });
+  assert.equal(ok.status, 204);
+  assert.equal((await browser.submit(code)).status, 303);
+  assert.equal((await browser.visit("GET", "/browse")).status, 200);
 });
 
 test("anonymous join: a code works only in its own browser and only for five minutes", async () => {
