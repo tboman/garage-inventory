@@ -65,6 +65,8 @@ stub('contexts/AuthContext.js', {
   useAuth: () => ({ signInWithGoogle: () => {}, signInError: null }),
   AuthProvider: ({ children }) => children,
 });
+// The account deletion request form calls a function only when sent.
+stub('accountApi.js', { requestAccountDeletion: async () => ({ verified: false }) });
 
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
