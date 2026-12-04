@@ -164,6 +164,7 @@ const TermsPage = () => {
         <span>© {new Date().getFullYear()} {COMPANY}</span>
         <a href="/">Home</a>
         <a href="/privacy">Privacy Policy</a>
+        <a href="/delete-account">Delete Account</a>
       </footer>
     </div>
   );

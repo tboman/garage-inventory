@@ -311,6 +311,7 @@ const LandingPage = ({ themePreference, onThemeChange }) => (
       <a href="#google">How we use Google</a>
       <a href="/privacy">Privacy Policy</a>
       <a href="/terms">Terms of Service</a>
+      <a href="/delete-account">Delete Account</a>
       <a href={`mailto:${PRO_CONTACT_EMAIL}`}>{PRO_CONTACT_EMAIL}</a>
     </footer>
   </div>

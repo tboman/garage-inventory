@@ -49,7 +49,10 @@ const PrivacyPage = () => {
           <li>Your inventory is private to your account unless you share it.</li>
           <li>Your item photos are saved in your own Google Drive, not on our servers.</li>
           <li>We don’t sell your data, show ads, or use tracking or analytics tools.</li>
-          <li>You can delete your account and your data at any time in Settings.</li>
+          <li>
+            You can delete your account and your data at any time in Settings, or ask us to on
+            the <a href="/delete-account">account deletion page</a>.
+          </li>
         </ul>
 
         <h2>What we keep</h2>
@@ -239,6 +242,7 @@ const PrivacyPage = () => {
         <span>© {new Date().getFullYear()} {COMPANY}</span>
         <a href="/">Home</a>
         <a href="/terms">Terms of Service</a>
+        <a href="/delete-account">Delete Account</a>
       </footer>
     </div>
   );
