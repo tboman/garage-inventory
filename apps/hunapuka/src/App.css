@@ -2458,9 +2458,9 @@ label.hp-row { cursor: pointer; }
 .hp-block-details { width: 100%; resize: vertical; font: inherit; }
 .hp-block-share .hp-delete-error { color: var(--hp-red); }
 
-/* Moderation (moderators only). */
-.hp-moderation { margin: 0 var(--hp-gutter); padding-bottom: 32px; }
-.hp-moderation > .hp-segmented { margin: 8px 0 4px; }
+/* Operations (moderators only): reports and account deletion requests. */
+.hp-operations { margin: 0 var(--hp-gutter); padding-bottom: 32px; }
+.hp-operations > .hp-segmented { margin: 8px 0 4px; }
 .hp-mod-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--hp-fs-sub); line-height: 1.35; }
 .hp-mod-actions { gap: 8px; }
 .hp-mod-status.is-open { color: var(--hp-orange); }

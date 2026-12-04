@@ -12,7 +12,7 @@ import './LandingPage.css';
  * removes. Google Play asks for a page like this, readable without signing in,
  * as the app's account deletion link. Keep it in step with deleteAccount.js.
  *
- * Ask Us to Delete It sends a request to the moderators' Moderation tab
+ * Ask Us to Delete It sends a request to the moderators' Operations tab
  * (functions/src/deletionRequests.js), who delete the account by hand. It works
  * signed out; signed in to the same address, the request counts as confirmed.
  */

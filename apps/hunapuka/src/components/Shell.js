@@ -9,11 +9,11 @@ const TABS = [
   { view: 'settings', label: 'Settings', icon: 'fas fa-gear' },
 ];
 // Only moderators (moderationApi.js) see this one.
-const MODERATION_TAB = { view: 'moderation', label: 'Moderation', icon: 'fas fa-shield-halved' };
-const tabsFor = (moderator) => (moderator ? [...TABS, MODERATION_TAB] : TABS);
+const OPERATIONS_TAB = { view: 'operations', label: 'Operations', icon: 'fas fa-shield-halved' };
+const tabsFor = (moderator) => (moderator ? [...TABS, OPERATIONS_TAB] : TABS);
 
 // Sections that are about the account, not whichever inventory is on screen.
-const ACCOUNT_VIEWS = ['sharing', 'settings', 'moderation'];
+const ACCOUNT_VIEWS = ['sharing', 'settings', 'operations'];
 
 /** Bottom tab bar for phones. */
 export const TabBar = ({ view, onSelect, sharedBadge, moderator = false }) => (

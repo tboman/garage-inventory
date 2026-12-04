@@ -3,7 +3,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db, functions } from './firebase';
 
 /**
- * Blocking and reporting unwanted shared inventories, and the Moderation
+ * Blocking and reporting unwanted shared inventories, and the Operations
  * section for moderators. The functions are in functions/src/moderation.js,
  * which keeps the same list of moderators and is what enforces it; here it
  * only decides whether to show the section.

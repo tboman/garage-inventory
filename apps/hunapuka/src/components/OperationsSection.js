@@ -25,14 +25,14 @@ const STATUS_LABELS = {
 const when = (ms) => (ms ? new Date(ms).toLocaleString() : '');
 
 /**
- * Moderation, for the moderators in moderationApi.js only: reports people
+ * Operations, for the moderators in moderationApi.js only. Reports: reports people
  * filed about inventories shared with them. Blocking stops the owner sharing
  * with anyone and removes their inventory from every recipient's list;
  * unblocking puts it back; dismissing closes the report with no action.
  * Account Deletion lists requests from hunapuka.com/delete-account
  * (DeletionRequests.js).
  */
-const ModerationSection = ({ onError, banners }) => {
+const OperationsSection = ({ onError, banners }) => {
   const [view, setView] = useState('reports');
   const [reloadKey, setReloadKey] = useState(0);
   const [filter, setFilter] = useState('open');
@@ -64,9 +64,9 @@ const ModerationSection = ({ onError, banners }) => {
   };
 
   return (
-    <div className="moderation-section">
+    <div className="operations-section">
       <NavBar
-        title="Moderation"
+        title="Operations"
         trailing={
           <BarButton
             icon="fas fa-arrows-rotate"
@@ -78,8 +78,8 @@ const ModerationSection = ({ onError, banners }) => {
       />
       {banners}
 
-      <div className="hp-moderation">
-        <Segmented options={VIEWS} value={view} onChange={setView} label="Moderation" labels="always" block />
+      <div className="hp-operations">
+        <Segmented options={VIEWS} value={view} onChange={setView} label="Operations" labels="always" block />
         {view === 'deletion' ? <DeletionRequests onError={onError} reloadKey={reloadKey} /> : <>
         <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Which reports" labels="always" block />
 
@@ -157,4 +157,4 @@ const ModerationSection = ({ onError, banners }) => {
   );
 };
 
-export default ModerationSection;
+export default OperationsSection;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import SharingSection from './SharingSection';
-import ModerationSection from './ModerationSection';
+import OperationsSection from './OperationsSection';
 import {
   blockSharedInventory, listAbuseReports, moderateAbuseReport, fetchSharingSuspended,
   listDeletionRequests, resolveDeletionRequest,
@@ -117,7 +117,7 @@ const report = (overrides = {}) => ({
 test('moderators see open reports and can block the owner or dismiss', async () => {
   listAbuseReports.mockResolvedValue([report()]);
   moderateAbuseReport.mockResolvedValue({ status: 'blocked' });
-  render(<ModerationSection onError={jest.fn()} banners={null} />);
+  render(<OperationsSection onError={jest.fn()} banners={null} />);
 
   expect(await screen.findByText('Spam Co')).toBeTruthy();
   expect(listAbuseReports).toHaveBeenCalledWith('open');
@@ -157,7 +157,7 @@ test('moderators see account deletion requests and delete the account after conf
   listAbuseReports.mockResolvedValue([]);
   listDeletionRequests.mockResolvedValue([deletionRequest()]);
   resolveDeletionRequest.mockResolvedValue({ status: 'deleted', signInKept: false });
-  render(<ModerationSection onError={jest.fn()} banners={null} />);
+  render(<OperationsSection onError={jest.fn()} banners={null} />);
 
   fireEvent.click(screen.getByRole('radio', { name: 'Account Deletion' }));
   expect(await screen.findByText('kim@example.com')).toBeTruthy();
@@ -180,7 +180,7 @@ test('a request for an address with no account can only be dismissed', async () 
   listAbuseReports.mockResolvedValue([]);
   listDeletionRequests.mockResolvedValue([deletionRequest({ account: null, verified: true })]);
   resolveDeletionRequest.mockResolvedValue({ status: 'dismissed' });
-  render(<ModerationSection onError={jest.fn()} banners={null} />);
+  render(<OperationsSection onError={jest.fn()} banners={null} />);
   fireEvent.click(screen.getByRole('radio', { name: 'Account Deletion' }));
   expect(await screen.findByText('No HunaPuka account uses this address')).toBeTruthy();
   expect(screen.getByText('Confirmed')).toBeTruthy();

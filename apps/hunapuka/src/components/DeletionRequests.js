@@ -20,7 +20,7 @@ const confirmMail = (email) =>
   )}`;
 
 /**
- * Moderation → Account Deletion: requests from hunapuka.com/delete-account.
+ * Operations → Account Deletion: requests from hunapuka.com/delete-account.
  * Delete Account runs the same deletion as Settings → Delete Account, for the
  * account that uses the request's address. A request not marked confirmed
  * could come from anyone, so the moderator checks with the address first.

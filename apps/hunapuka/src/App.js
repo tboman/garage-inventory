@@ -11,7 +11,7 @@ import BrowseMode from './components/BrowseMode';
 import ManageView from './components/ManageView';
 import SharingSection from './components/SharingSection';
 import SettingsSection from './components/SettingsSection';
-import ModerationSection from './components/ModerationSection';
+import OperationsSection from './components/OperationsSection';
 import { isModerator } from './moderationApi';
 import InsuranceReportSheet from './components/InsuranceReportSheet';
 import { downloadCsv } from './itemFields';
@@ -42,7 +42,8 @@ function readView() {
   const params = new URLSearchParams(window.location.search);
   const view = params.get('view');
   return {
-    view: ['browse', 'sharing', 'settings', 'moderation'].includes(view) ? view : 'manage',
+    // 'moderation' is the old name of Operations, in addresses saved before.
+    view: view === 'moderation' ? 'operations' : ['browse', 'sharing', 'settings', 'operations'].includes(view) ? view : 'manage',
     at: params.get('at') || null,
   };
 }
@@ -631,9 +632,9 @@ function App() {
     writeView('settings', null);
   };
 
-  const enterModeration = () => {
-    setViewMode('moderation');
-    writeView('moderation', null);
+  const enterOperations = () => {
+    setViewMode('operations');
+    writeView('operations', null);
   };
 
   // A blocked inventory leaves the list at once, and the screen if it is open.
@@ -675,7 +676,7 @@ function App() {
     if (view === 'browse') enterBrowse();
     else if (view === 'sharing') enterSharing();
     else if (view === 'settings') enterSettings();
-    else if (view === 'moderation') enterModeration();
+    else if (view === 'operations') enterOperations();
     else enterManage();
   };
 
@@ -788,8 +789,8 @@ function App() {
         banners={banners}
       />
     );
-  } else if (viewMode === 'moderation' && moderator) {
-    content = <ModerationSection onError={handleError} banners={banners} />;
+  } else if (viewMode === 'operations' && moderator) {
+    content = <OperationsSection onError={handleError} banners={banners} />;
   } else if (viewMode === 'settings') {
     content = (
       <SettingsSection
