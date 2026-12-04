@@ -89,8 +89,10 @@ const TermsPage = () => {
           <li>Use HunaPuka in a way that breaks the law or the terms of Google’s services.</li>
         </ul>
         <p>
-          We may remove content or suspend or close accounts that break these rules, and report illegal
-          content to the authorities where the law requires.
+          We may remove content or suspend or close accounts that break these rules, including stopping
+          an account from sharing its inventory, and report illegal content to the authorities where the
+          law requires. If someone shares an inventory with you that you don’t want, block or report it
+          from Sharing → Shared with Me, or email us.
         </p>
 
         <h2>5. Your content</h2>

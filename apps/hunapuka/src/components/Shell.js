@@ -8,14 +8,17 @@ const TABS = [
   { view: 'sharing', label: 'Sharing', icon: 'fas fa-user-group' },
   { view: 'settings', label: 'Settings', icon: 'fas fa-gear' },
 ];
+// Only moderators (moderationApi.js) see this one.
+const MODERATION_TAB = { view: 'moderation', label: 'Moderation', icon: 'fas fa-shield-halved' };
+const tabsFor = (moderator) => (moderator ? [...TABS, MODERATION_TAB] : TABS);
 
 // Sections that are about the account, not whichever inventory is on screen.
-const ACCOUNT_VIEWS = ['sharing', 'settings'];
+const ACCOUNT_VIEWS = ['sharing', 'settings', 'moderation'];
 
 /** Bottom tab bar for phones. */
-export const TabBar = ({ view, onSelect, sharedBadge }) => (
+export const TabBar = ({ view, onSelect, sharedBadge, moderator = false }) => (
   <nav className="hp-tabbar" aria-label="Sections">
-    {TABS.map(tab => (
+    {tabsFor(moderator).map(tab => (
       <button
         key={tab.view}
         type="button"
@@ -51,6 +54,7 @@ export const Sidebar = ({
   activeOwner,
   onViewShared,
   onViewMine,
+  moderator = false,
 }) => (
   <aside className="hp-sidebar" aria-label="Navigation">
     <div className="hp-sidebar-brand">
@@ -60,7 +64,7 @@ export const Sidebar = ({
 
     <div className="hp-sidebar-scroll">
       <div className="hp-sidebar-section">
-        {TABS.map(tab => (
+        {tabsFor(moderator).map(tab => (
           <button
             key={tab.view}
             type="button"

@@ -1,14 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { ensureShareIndex, addShare, removeShare } from '../api';
 import { NavBar, Group, Avatar } from './ui';
+import BlockShareSheet from './BlockShareSheet';
+import { fetchSharingSuspended } from '../moderationApi';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Rules read this whole list on every access check, so keep it small.
 const MAX_SHARES = 50;
 
 const SharingSection = ({
-  user, onError, onViewShared, activeOwnerUid, sharedWithMe, loadingShared, banners,
+  user, onError, onViewShared, onBlocked, activeOwnerUid, sharedWithMe, loadingShared, banners,
 }) => {
+  const [blocking, setBlocking] = useState(null);
+  const [blockedNotice, setBlockedNotice] = useState(null);
+  const [suspended, setSuspended] = useState(false);
   const [emails, setEmails] = useState([]);
   const [loadingMine, setLoadingMine] = useState(true);
   const [input, setInput] = useState('');
@@ -23,6 +28,22 @@ const SharingSection = ({
       .finally(() => { if (!cancelled) setLoadingMine(false); });
     return () => { cancelled = true; };
   }, [onError]);
+
+  // A moderator may have stopped this account sharing; say so instead of
+  // letting every Share fail without a reason.
+  useEffect(() => {
+    let cancelled = false;
+    fetchSharingSuspended(user.uid)
+      .then(yes => { if (!cancelled) setSuspended(yes); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [user.uid]);
+
+  const blocked = (owner, reported) => {
+    setBlocking(null);
+    setBlockedNotice(`${owner.ownerName || owner.ownerEmail} is blocked${reported ? ' and reported' : ''}.`);
+    onBlocked(owner);
+  };
 
   const addEmail = async (e) => {
     e.preventDefault();
@@ -55,7 +76,12 @@ const SharingSection = ({
       setEmails(await addShare(value));
     } catch (err) {
       setEmails(snapshot);
-      onError(`Failed to share: ${err.message}`);
+      // The rules refuse a share to someone who blocked this account.
+      if (err && err.code === 'permission-denied') {
+        setNotice(`Could not share with ${value}. They may not want inventories from you.`);
+      } else {
+        onError(`Failed to share: ${err.message}`);
+      }
     } finally {
       setSaving(false);
     }
@@ -94,8 +120,9 @@ const SharingSection = ({
 
           <Group
             header="Shared with Me"
-            footer="Inventories other people have shared with you. You can look, not change."
+            footer="Inventories other people have shared with you. You can look, not change. Didn’t expect one? Tap the flag to block or report it."
           >
+            {blockedNotice && <div className="hp-row hp-row-muted" role="status">{blockedNotice}</div>}
             {loadingShared ? (
               <div className="hp-row hp-row-muted">Loading…</div>
             ) : sharedWithMe.length === 0 ? (
@@ -103,22 +130,33 @@ const SharingSection = ({
             ) : (
               sharedWithMe.map(owner => {
                 const viewing = activeOwnerUid === owner.uid;
+                const name = owner.ownerName || owner.ownerEmail;
                 return (
-                  <button
-                    key={owner.uid}
-                    type="button"
-                    className="hp-row is-link"
-                    onClick={() => onViewShared(owner)}
-                    aria-current={viewing ? 'true' : undefined}
-                  >
-                    <Avatar name={owner.ownerName || owner.ownerEmail} />
-                    <span className="hp-row-text">
-                      <span className="hp-row-title">{owner.ownerName || owner.ownerEmail}</span>
-                      {owner.ownerName && <span className="hp-row-subtitle">{owner.ownerEmail}</span>}
-                    </span>
-                    {viewing && <span className="hp-row-detail">Viewing</span>}
-                    <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
-                  </button>
+                  <div key={owner.uid} className="hp-row hp-row-split">
+                    <button
+                      type="button"
+                      className="hp-row is-link"
+                      onClick={() => onViewShared(owner)}
+                      aria-current={viewing ? 'true' : undefined}
+                    >
+                      <Avatar name={name} />
+                      <span className="hp-row-text">
+                        <span className="hp-row-title">{name}</span>
+                        {owner.ownerName && <span className="hp-row-subtitle">{owner.ownerEmail}</span>}
+                      </span>
+                      {viewing && <span className="hp-row-detail">Viewing</span>}
+                      <i className="fas fa-chevron-right hp-row-chevron" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      className="hp-rowbtn"
+                      onClick={() => setBlocking(owner)}
+                      title={`Block or report ${name}`}
+                      aria-label={`Block or report ${name}`}
+                    >
+                      <i className="fas fa-flag" aria-hidden="true"></i>
+                    </button>
+                  </div>
                 );
               })
             )}
@@ -136,6 +174,12 @@ const SharingSection = ({
               </>
             }
           >
+            {suspended && (
+              <div className="hp-row hp-row-warning" role="status">
+                HunaPuka’s moderators have stopped this account sharing its inventory, after reports
+                from people it was shared with. Email hunapuka@xentranet.com if you think this is a mistake.
+              </div>
+            )}
             <form onSubmit={addEmail} className="hp-row hp-row-input">
               <i className="fas fa-user-plus hp-row-icon" aria-hidden="true"></i>
               <input
@@ -145,12 +189,12 @@ const SharingSection = ({
                 aria-label="Email address to share with"
                 value={input}
                 onChange={e => setInput(e.target.value)}
-                disabled={loadingMine}
+                disabled={loadingMine || suspended}
               />
               <button
                 type="submit"
                 className="hp-btn is-plain"
-                disabled={loadingMine || saving || !input.trim()}
+                disabled={loadingMine || saving || suspended || !input.trim()}
               >
                 Share
               </button>
@@ -183,6 +227,8 @@ const SharingSection = ({
           </Group>
         </div>
       </div>
+
+      <BlockShareSheet owner={blocking} onClose={() => setBlocking(null)} onBlocked={blocked} />
     </div>
   );
 };

@@ -25,3 +25,8 @@ exports.poppyCleanup = poppyCleanup;
 exports.onListingRequest = onListingRequest;
 exports.suggestItemName = suggestItemName;
 exports.deleteHunapukaAccount = deleteHunapukaAccount;
+
+const { blockSharedInventory, listAbuseReports, moderateAbuseReport } = require("./src/moderation");
+exports.blockSharedInventory = blockSharedInventory;
+exports.listAbuseReports = listAbuseReports;
+exports.moderateAbuseReport = moderateAbuseReport;

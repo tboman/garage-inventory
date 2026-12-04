@@ -14,6 +14,10 @@ if (!admin.apps.length) admin.initializeApp();
  * - uploaded profile pictures (Storage avatars/{uid}/)
  * - AI agent connections to hunapuka.com: grants, tokens, codes, web sessions
  * - photo naming counts (vision_usage/{month}/users/{uid})
+ * - reports they filed about inventories shared with them (abuse_reports),
+ *   and the inventories they blocked (share_blocks/{email}). Reports about
+ *   them, and a moderator's suspension of their sharing (sharing_blocks), are
+ *   moderation records and stay.
  * - the Firebase Auth account, unless the same sign-in is still in use on
  *   storageloot.shop or the nursery site (listings, groups, conversations, a
  *   linked eBay account). Those sites share this Firebase project and its
@@ -71,7 +75,7 @@ async function usedElsewhere(db, uid) {
  * Does the deleting. `db` is Firestore, `bucket` the Storage bucket, `auth`
  * Firebase Auth (admin). Returns { signInKept }.
  */
-async function deleteAccountData({ db, bucket, auth, uid }) {
+async function deleteAccountData({ db, bucket, auth, uid, email }) {
   // Agents first, so nothing writes to the inventory while it is going.
   for (const name of AGENT_RECORDS) {
     await deleteMatching(db, db.collection(name).where("uid", "==", uid));
@@ -92,6 +96,11 @@ async function deleteAccountData({ db, bucket, auth, uid }) {
   await db.recursiveDelete(userRef.collection("sharing"));
 
   await bucket.deleteFiles({ prefix: `avatars/${uid}/` });
+
+  await deleteMatching(db, db.collection("abuse_reports").where("reporterUid", "==", uid));
+  if (typeof email === "string" && email) {
+    await db.recursiveDelete(db.collection("share_blocks").doc(email.toLowerCase()));
+  }
 
   const months = await db.collection("vision_usage").listDocuments();
   for (const month of months) {
@@ -131,6 +140,7 @@ exports.deleteHunapukaAccount = onCall(
         bucket: admin.storage().bucket(BUCKET_NAME),
         auth: admin.auth(),
         uid,
+        email: request.auth.token.email_verified === true ? request.auth.token.email : null,
       });
       console.log("deleteHunapukaAccount: done", { uid, signInKept: result.signInKept });
       return result;

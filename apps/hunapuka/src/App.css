@@ -2448,3 +2448,21 @@ label.hp-row { cursor: pointer; }
 
 .hp-login-legal { margin: 20px 0 0; font-size: 13px; }
 .hp-login p.hp-login-legal a { color: var(--hp-label-2, inherit); }
+
+/* Sharing: a shared inventory's row with its Block or Report button. */
+.hp-row.hp-row-split { padding: 0 var(--hp-row-px) 0 0; gap: 4px; }
+.hp-row-split > .hp-row { flex: 1; min-width: 0; }
+.hp-block-share { padding-bottom: 24px; color: var(--hp-label); font-size: var(--hp-fs-body); line-height: 1.4; }
+.hp-block-share > p { margin: 12px 0; }
+.hp-block-share .hp-group-header { margin-top: 16px; }
+.hp-block-details { width: 100%; resize: vertical; font: inherit; }
+.hp-block-share .hp-delete-error { color: var(--hp-red); }
+
+/* Moderation (moderators only). */
+.hp-moderation { margin: 0 var(--hp-gutter); padding-bottom: 32px; }
+.hp-moderation > .hp-segmented { margin: 8px 0 4px; }
+.hp-mod-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--hp-fs-sub); line-height: 1.35; }
+.hp-mod-actions { gap: 8px; }
+.hp-mod-status.is-open { color: var(--hp-orange); }
+.hp-mod-status.is-blocked { color: var(--hp-red); }
+.hp-btn.is-tinted.is-danger { background: color-mix(in srgb, var(--hp-red) 15%, transparent); }

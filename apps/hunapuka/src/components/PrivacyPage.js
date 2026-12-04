@@ -68,6 +68,11 @@ const PrivacyPage = () => {
             people also gets an entry with your name and email, so they can find what you shared.
           </li>
           <li>
+            <b>Blocks and reports.</b> If you block an inventory someone shared with you, we keep that
+            you blocked it, with its owner’s name and email. If you also report it, we keep the report:
+            your name and email, the reason, and anything you write.
+          </li>
+          <li>
             <b>A profile picture you upload</b>, if you choose one instead of your Google picture.
           </li>
           <li>
@@ -148,6 +153,12 @@ const PrivacyPage = () => {
             when you connected them. You can disconnect them in Settings.
           </li>
           <li>
+            <b>HunaPuka’s moderators</b>, if someone you shared with reports your inventory: they see
+            the report, your name and email, the item names in your inventory, and how many people you
+            share with, so they can decide whether to stop your sharing. If you report an inventory, they
+            see your report with your name and email. The owner is never told who blocked or reported them.
+          </li>
+          <li>
             <b>Service providers</b> that run HunaPuka for us: Google (sign-in, Firebase, Cloud Vision
             and Drive).
           </li>
@@ -172,6 +183,11 @@ const PrivacyPage = () => {
           <li><b>Your account and inventory:</b> until you delete them, or delete your account.</li>
           <li><b>Your share list:</b> until you stop sharing, or delete your account.</li>
           <li><b>AI agent connections:</b> until you disconnect the agent, or delete your account.</li>
+          <li>
+            <b>Blocks and reports you make:</b> until you delete your account. Reports about you, and a
+            moderator’s decision to stop your sharing, are kept as moderation records for as long as
+            they are needed to prevent abuse.
+          </li>
           <li><b>Photo-naming counts:</b> a number per month, deleted with your account.</li>
           <li><b>Server logs:</b> about 30 days, then deleted automatically.</li>
           <li><b>Photo copies sent to Cloud Vision:</b> not kept.</li>
@@ -179,7 +195,7 @@ const PrivacyPage = () => {
         </ul>
         <p>
           When you delete your account, everything above that we hold is deleted right away, except
-          server logs, which expire on their own.
+          server logs, which expire on their own, and moderation records about you.
         </p>
 
         <h2>Your choices</h2>

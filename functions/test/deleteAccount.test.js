@@ -77,6 +77,13 @@ const hunapukaAccount = () => ({
   "vision_usage/2026-11/users/u1": { count: 3 },
   "vision_usage/2026-11/users/u2": { count: 5 },
   "users/u2/items/z": { name: "Not mine" },
+  // Moderation: a report u1 filed and an inventory u1 blocked go; a report
+  // about u1, someone else's block of u1, and u1's suspension stay.
+  "abuse_reports/u1_u9": { reporterUid: "u1", ownerUid: "u9" },
+  "abuse_reports/u7_u1": { reporterUid: "u7", ownerUid: "u1" },
+  "share_blocks/sam@example.com/blocked/u9": { ownerUid: "u9" },
+  "share_blocks/kim@example.com/blocked/u1": { ownerUid: "u1" },
+  "sharing_blocks/u1": { blockedBy: "moderator@hunapuka.com" },
 });
 
 test("deletes everything HunaPuka keeps for the person, and their sign-in", async () => {
@@ -84,15 +91,18 @@ test("deletes everything HunaPuka keeps for the person, and their sign-in", asyn
   const bucket = fakeBucket();
   const auth = fakeAuth();
 
-  const result = await deleteAccountData({ db, bucket, auth, uid: "u1" });
+  const result = await deleteAccountData({ db, bucket, auth, uid: "u1", email: "Sam@example.com" });
 
   assert.deepStrictEqual(result, { signInKept: false });
   assert.deepStrictEqual(auth.deleted, ["u1"]);
   assert.deepStrictEqual(bucket.deleted, ["avatars/u1/"]);
   const left = [...db.docs.keys()].sort();
   assert.deepStrictEqual(left, [
+    "abuse_reports/u7_u1",
     "poppy_grants/g2",
+    "share_blocks/kim@example.com/blocked/u1",
     "share_index/kim@example.com/owners/u2",
+    "sharing_blocks/u1",
     "users/u2/items/z",
     "vision_usage/2026-11",
     "vision_usage/2026-11/users/u2",

@@ -11,6 +11,8 @@ import BrowseMode from './components/BrowseMode';
 import ManageView from './components/ManageView';
 import SharingSection from './components/SharingSection';
 import SettingsSection from './components/SettingsSection';
+import ModerationSection from './components/ModerationSection';
+import { isModerator } from './moderationApi';
 import InsuranceReportSheet from './components/InsuranceReportSheet';
 import { downloadCsv } from './itemFields';
 import { Sidebar, TabBar } from './components/Shell';
@@ -40,7 +42,7 @@ function readView() {
   const params = new URLSearchParams(window.location.search);
   const view = params.get('view');
   return {
-    view: ['browse', 'sharing', 'settings'].includes(view) ? view : 'manage',
+    view: ['browse', 'sharing', 'settings', 'moderation'].includes(view) ? view : 'manage',
     at: params.get('at') || null,
   };
 }
@@ -629,6 +631,20 @@ function App() {
     writeView('settings', null);
   };
 
+  const enterModeration = () => {
+    setViewMode('moderation');
+    writeView('moderation', null);
+  };
+
+  // A blocked inventory leaves the list at once, and the screen if it is open.
+  const forgetSharedInventory = (owner) => {
+    setSharedWithMe(list => list.filter(o => o.uid !== owner.uid));
+    if (activeOwner && activeOwner.uid === owner.uid) {
+      setActiveOwner(null);
+      setBrowseAt(null);
+    }
+  };
+
   // A shared inventory is someone else's data, so it opens in Browse and every
   // editing surface stays out of reach until you come back to your own.
   const viewSharedInventory = (owner) => {
@@ -659,6 +675,7 @@ function App() {
     if (view === 'browse') enterBrowse();
     else if (view === 'sharing') enterSharing();
     else if (view === 'settings') enterSettings();
+    else if (view === 'moderation') enterModeration();
     else enterManage();
   };
 
@@ -698,6 +715,7 @@ function App() {
   }
 
   const ownerName = activeOwner ? (activeOwner.ownerName || activeOwner.ownerEmail) : null;
+  const moderator = isModerator(user);
   const ownerFirst = ownerName ? ownerName.split(/[\s@]/)[0] : null;
 
   // Offline, everything still works on this device; say so instead of asking
@@ -763,12 +781,15 @@ function App() {
         user={user}
         onError={handleError}
         onViewShared={viewSharedInventory}
+        onBlocked={forgetSharedInventory}
         activeOwnerUid={activeOwner ? activeOwner.uid : null}
         sharedWithMe={sharedWithMe}
         loadingShared={loadingShared}
         banners={banners}
       />
     );
+  } else if (viewMode === 'moderation' && moderator) {
+    content = <ModerationSection onError={handleError} banners={banners} />;
   } else if (viewMode === 'settings') {
     content = (
       <SettingsSection
@@ -845,6 +866,7 @@ function App() {
             activeOwner={activeOwner}
             onViewShared={viewSharedInventory}
             onViewMine={returnToMyInventory}
+            moderator={moderator}
           />
         )}
 
@@ -857,6 +879,7 @@ function App() {
             view={viewMode}
             onSelect={selectSection}
             sharedBadge={!!activeOwner}
+            moderator={moderator}
           />
         )}
 

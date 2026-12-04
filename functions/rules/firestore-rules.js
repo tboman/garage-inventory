@@ -258,3 +258,67 @@ test("guests: nothing outside conversations, not even their own space", async ()
   await assertSucceeds(setDoc(doc(as(BUYER), "users", BUYER, "items", "i1"), { name: "thing" }));
   await assertSucceeds(setDoc(doc(as(BUYER), "groups", "g1"), { ownerId: BUYER, name: "Mine", type: "box" }));
 });
+
+// ---- Hunapuka sharing, and blocking unwanted shares (moderation.js) -------
+
+const OWNER = "owner-uid";
+const asPerson = (uid, email) =>
+  env.authenticatedContext(uid, {
+    email,
+    email_verified: true,
+    firebase: { sign_in_provider: "google.com", identities: {} },
+  }).firestore();
+const owner = () => asPerson(OWNER, "owner@example.com");
+const kim = () => asPerson("kim-uid", "kim@example.com");
+const stamp = () => ({ ownerEmail: "owner@example.com", ownerName: "Owner", sharedAt: 1 });
+
+async function shareWithKim() {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "users", OWNER, "sharing", "config"), { emails: ["kim@example.com"] });
+    await setDoc(doc(db, "users", OWNER, "items", "a"), { name: "Box" });
+  });
+}
+const blockAs = (path) =>
+  env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), ...path), { blockedAt: 1 }));
+
+test("sharing: a recipient reads a shared inventory until it is blocked", async () => {
+  await shareWithKim();
+  await assertSucceeds(getDocs(collection(kim(), "users", OWNER, "items")));
+  await blockAs(["share_blocks", "kim@example.com", "blocked", OWNER]);
+  await assertFails(getDocs(collection(kim(), "users", OWNER, "items")));
+});
+
+test("sharing: a moderator's suspension stops every share the owner has", async () => {
+  await shareWithKim();
+  await blockAs(["sharing_blocks", OWNER]);
+  await assertFails(getDocs(collection(kim(), "users", OWNER, "items")));
+  // The owner still has their own inventory, and can see they are suspended.
+  await assertSucceeds(getDocs(collection(owner(), "users", OWNER, "items")));
+  await assertSucceeds(getDoc(doc(owner(), "sharing_blocks", OWNER)));
+  await assertFails(getDoc(doc(kim(), "sharing_blocks", OWNER)));
+});
+
+test("sharing: an owner cannot re-share with someone who blocked them, or while suspended", async () => {
+  const entry = (db) => doc(db, "share_index", "kim@example.com", "owners", OWNER);
+  await assertSucceeds(setDoc(entry(owner()), stamp()));
+  await blockAs(["share_blocks", "kim@example.com", "blocked", OWNER]);
+  await assertFails(setDoc(entry(owner()), stamp()));
+  // Others can still share with kim, and the blocked owner with others.
+  const lee = doc(owner(), "share_index", "lee@example.com", "owners", OWNER);
+  await assertSucceeds(setDoc(lee, stamp()));
+  await blockAs(["sharing_blocks", OWNER]);
+  await assertFails(setDoc(lee, { ...stamp(), sharedAt: 2 }));
+});
+
+test("moderation records are closed to clients", async () => {
+  await blockAs(["abuse_reports", "kim-uid_" + OWNER]);
+  await blockAs(["share_blocks", "kim@example.com", "blocked", OWNER]);
+  for (const db of [owner(), kim()]) {
+    await assertFails(getDoc(doc(db, "abuse_reports", "kim-uid_" + OWNER)));
+    await assertFails(setDoc(doc(db, "abuse_reports", "x"), { status: "open" }));
+    await assertFails(getDoc(doc(db, "share_blocks", "kim@example.com", "blocked", OWNER)));
+    await assertFails(setDoc(doc(db, "share_blocks", "kim@example.com", "blocked", "someone"), { blockedAt: 1 }));
+    await assertFails(setDoc(doc(db, "sharing_blocks", OWNER), { blockedAt: 1 }));
+  }
+});
